@@ -13,7 +13,7 @@ A lightweight React Native nutrition tracking app built with Expo. Log meals wit
 
 ## Tech stack
 
-- [Expo](https://expo.dev/) (SDK 54) with [expo-router](https://docs.expo.dev/router/introduction/) for file-based navigation
+- [Expo](https://expo.dev/) (SDK 57) with [expo-router](https://docs.expo.dev/router/introduction/) for file-based navigation
 - React Native + TypeScript
 - `react-native-chart-kit` + `react-native-svg` for the weekly chart
 - React Context (`EntriesContext`) for shared app state — no external state management library

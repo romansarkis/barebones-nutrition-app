@@ -1,5 +1,4 @@
 import { Tabs } from 'expo-router';
-import React from 'react';
 
 import { EntriesProvider } from '@/context/EntriesContext';
 
@@ -15,7 +14,7 @@ export default function TabLayout() {
     <EntriesProvider>
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
+          tabBarActiveTintColor: Colors[colorScheme ? 'light' : 'dark'].tint,
           headerShown: false,
           tabBarButton: HapticTab,
         }}>
