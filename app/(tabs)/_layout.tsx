@@ -38,7 +38,14 @@ export default function TabLayout() {
             title: 'Chat',
             tabBarIcon: ({ color }) => <IconSymbol size={28} name="bubble.left.and.bubble.right.fill" color={color} />,
         }}
-      />
+        />
+        <Tabs.Screen
+          name="scan"
+          options={{
+            title: 'Scan',
+            tabBarIcon: ({ color }) => <IconSymbol size={28} name="barcode.viewfinder" color={color} />,
+          }}
+        />
       </Tabs>
     </EntriesProvider>
   );

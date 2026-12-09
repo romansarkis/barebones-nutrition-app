@@ -20,6 +20,7 @@ const MAPPING = {
   'chevron.right': 'chevron-right',
   'clock.fill': 'history',
   'bubble.left.and.bubble.right.fill': 'chat',
+  'barcode.viewfinder': 'qr-code-scanner',
 } as IconMapping;
 
 /**
