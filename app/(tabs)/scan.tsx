@@ -1,10 +1,11 @@
 import { Colors } from '@/constants/theme';
 import { useEntries } from '@/context/EntriesContext';
 import { lookupBarcode, type FoodInfo } from '@/utils/openFoodFacts';
+import { estimatePlate, totalOf, type PlateEstimate } from '@/utils/plateEstimate';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { ImageManipulator, SaveFormat, type ImageResult } from 'expo-image-manipulator';
 import { useRef, useState } from 'react';
-import { Button, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Button, Image, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { GestureDetector, usePinchGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -22,6 +23,9 @@ export default function ScanScreen() {
   const cameraRef = useRef<CameraView>(null);
   const [photo, setPhoto] = useState<ImageResult | null>(null);
   const [taking, setTaking] = useState(false);
+  const [description, setDescription] = useState('');
+  const [estimate, setEstimate] = useState<PlateEstimate | null>(null);
+  const [estimating, setEstimating] = useState(false);
 
   const pinch = usePinchGesture({
       runOnJS: true,
@@ -55,11 +59,24 @@ export default function ScanScreen() {
       }
   }
 
+  async function handleEstimate() {
+    if (!photo?.base64) return;
+    setEstimating(true);
+    try {
+      setEstimate(await estimatePlate(photo.base64, description));
+    } catch (err) {
+      console.log('Estimate failed:', err);
+    } finally {
+      setEstimating(false);
+    }
+  }
+
   function switchMode(next: 'barcode' | 'plate') {
     setMode(next);
     setCode(null);
     setFood(null);
     setPhoto(null);
+    setEstimate(null);
   }
 
   function handleAdd() {
@@ -89,59 +106,77 @@ export default function ScanScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-      <GestureDetector gesture={pinch}>
-        <CameraView
-          ref={cameraRef}
-          style={{ flex: 1 }}
-          zoom={zoom}
-          barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
-          onBarcodeScanned={mode === 'barcode' && !code ? ({ data }) => handleScan(data) : undefined}
-        />
-      </GestureDetector>
-      <View style={styles.modeRow}>
-        <Button title="Barcode" onPress={() => switchMode('barcode')} disabled={mode === 'barcode'} />
-        <Button title="Plate" onPress={() => switchMode('plate')} disabled={mode === 'plate'} />
-      </View>
-      {mode === 'plate' && (
-        <View style={styles.result}>
-          {photo ? (
-            <>
-              <Image source={{ uri: photo.uri }} style={styles.thumb} />
-              <Text>{photo.width} × {photo.height}, {Math.round((photo.base64?.length ?? 0) / 1024)} KB as base64</Text>
-              <Button title="Retake" onPress={() => setPhoto(null)} />
-            </>
-          ) : (
-            <Pressable style={[styles.shutter, taking && styles.dimmed]} onPress={takePhoto} disabled={taking} />
-          )}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <GestureDetector gesture={pinch}>
+          <CameraView
+            ref={cameraRef}
+            style={{ flex: 1 }}
+            zoom={zoom}
+            barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
+            onBarcodeScanned={mode === 'barcode' && !code ? ({ data }) => handleScan(data) : undefined}
+          />
+        </GestureDetector>
+        <View style={styles.modeRow}>
+          <Button title="Barcode" onPress={() => switchMode('barcode')} disabled={mode === 'barcode'} />
+          <Button title="Plate" onPress={() => switchMode('plate')} disabled={mode === 'plate'} />
         </View>
-      )}
-      {mode === 'barcode' &&code && (
-        <View style={styles.result}>
-                    {loading ? (
-            <Text>Looking up {code}…</Text>
-          ) : food ? (
-            <>
-              <Text style={styles.code}>{food.name}</Text>
-              <Text>
-                Per {food.servingSize}: {food.calories} kcal · {food.protein} g protein · {food.carbs} g carbs · {food.fat} g fat
-              </Text>
-              <View style={styles.row}>
-                <Button title="−" onPress={() => setServings((s) => Math.max(0.5, s - 0.5))} disabled={added} />
-                  <Text>{servings} {servings === 1 ? 'serving' : 'servings'}</Text>
-                <Button title="+" onPress={() => setServings((s) => s + 0.5)} disabled={added} />
-              </View>
-              <Button
-                title={added ? 'Added ✓' : 'Add to today'}
-                onPress={handleAdd}
-                disabled={added}
-              />
-            </>
-          ) : (
-            <Text>Not found in Open Food Facts ({code})</Text>
-          )}
-          <Button title="Scan again" onPress={() => { setCode(null); setFood(null); setAdded(false); setServings(1); }} />
-        </View>
-      )}
+        {mode === 'plate' && (
+          <View style={styles.result}>
+            {photo ? (
+              <>
+                <Image source={{ uri: photo.uri }} style={styles.thumb} />
+                <Text>{photo.width} × {photo.height}, {Math.round((photo.base64?.length ?? 0) / 1024)} KB as base64</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="What is it? (optional)"
+                  value={description}
+                  onChangeText={setDescription}
+                  returnKeyType="done"
+                />
+                <Button title={estimating ? 'Estimating…' : 'Estimate'} onPress={handleEstimate} disabled={estimating} />
+                {estimate && (
+                  <>
+                    {estimate.foods.map((f, i) => (
+                      <Text key={i}>{f.name} ({f.portion}): {f.calories} kcal</Text>
+                    ))}
+                    <Text style={styles.code}>Estimated total: {totalOf(estimate.foods).calories} kcal</Text>
+                  </>
+                )}
+                <Button title="Retake" onPress={() => { setPhoto(null); setEstimate(null); }} />
+              </>
+            ) : (
+              <Pressable accessibilityRole="button" accessibilityLabel="Take photo" style={[styles.shutter, taking && styles.dimmed]} onPress={takePhoto} disabled={taking} />
+            )}
+          </View>
+        )}
+        {mode === 'barcode' &&code && (
+          <View style={styles.result}>
+                      {loading ? (
+              <Text>Looking up {code}…</Text>
+            ) : food ? (
+              <>
+                <Text style={styles.code}>{food.name}</Text>
+                <Text>
+                  Per {food.servingSize}: {food.calories} kcal · {food.protein} g protein · {food.carbs} g carbs · {food.fat} g fat
+                </Text>
+                <View style={styles.row}>
+                  <Button title="−" onPress={() => setServings((s) => Math.max(0.5, s - 0.5))} disabled={added} />
+                    <Text>{servings} {servings === 1 ? 'serving' : 'servings'}</Text>
+                  <Button title="+" onPress={() => setServings((s) => s + 0.5)} disabled={added} />
+                </View>
+                <Button
+                  title={added ? 'Added ✓' : 'Add to today'}
+                  onPress={handleAdd}
+                  disabled={added}
+                />
+              </>
+            ) : (
+              <Text>Not found in Open Food Facts ({code})</Text>
+            )}
+            <Button title="Scan again" onPress={() => { setCode(null); setFood(null); setAdded(false); setServings(1); }} />
+          </View>
+        )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -155,4 +190,5 @@ const styles = StyleSheet.create({
   shutter: { width: 64, height: 64, borderRadius: 32, borderWidth: 4, borderColor: Colors.scarlet, backgroundColor: 'white' },
   thumb: { width: 120, height: 160, borderRadius: 8 },
   dimmed: { opacity: 0.4 },
+  input: { alignSelf: 'stretch', borderWidth: 1, borderColor: Colors.grayLight, borderRadius: 8, padding: 10 },
 });
