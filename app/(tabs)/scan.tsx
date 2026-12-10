@@ -1,8 +1,10 @@
+import { Colors } from '@/constants/theme';
 import { useEntries } from '@/context/EntriesContext';
 import { lookupBarcode, type FoodInfo } from '@/utils/openFoodFacts';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { ImageManipulator, SaveFormat, type ImageResult } from 'expo-image-manipulator';
 import { useRef, useState } from 'react';
-import { Button, StyleSheet, Text, View } from 'react-native';
+import { Button, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, usePinchGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -16,6 +18,10 @@ export default function ScanScreen() {
   const [servings, setServings] = useState(1);
   const [zoom, setZoom] = useState(0);
   const startZoom = useRef(0);
+  const [mode, setMode] = useState<'barcode' | 'plate'>('barcode');
+  const cameraRef = useRef<CameraView>(null);
+  const [photo, setPhoto] = useState<ImageResult | null>(null);
+  const [taking, setTaking] = useState(false);
 
   const pinch = usePinchGesture({
       runOnJS: true,
@@ -32,6 +38,28 @@ export default function ScanScreen() {
     const result = await lookupBarcode(data).catch(() => null);
     setFood(result);
     setLoading(false);
+  }
+
+  async function takePhoto() {
+    setTaking(true);
+      try {
+          const shot = await cameraRef.current?.takePictureAsync();
+          if (!shot) return;
+          const image = await ImageManipulator.manipulate(shot.uri).resize({ width: 1024 }).renderAsync();
+          const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
+          setPhoto(small);
+      } catch (err) {
+          console.log('Photo failed:', err);
+      } finally {
+          setTaking(false);
+      }
+  }
+
+  function switchMode(next: 'barcode' | 'plate') {
+    setMode(next);
+    setCode(null);
+    setFood(null);
+    setPhoto(null);
   }
 
   function handleAdd() {
@@ -63,13 +91,31 @@ export default function ScanScreen() {
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <GestureDetector gesture={pinch}>
         <CameraView
+          ref={cameraRef}
           style={{ flex: 1 }}
           zoom={zoom}
           barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
-          onBarcodeScanned={code ? undefined : ({ data }) => handleScan(data)}      
+          onBarcodeScanned={mode === 'barcode' && !code ? ({ data }) => handleScan(data) : undefined}
         />
       </GestureDetector>
-      {code && (
+      <View style={styles.modeRow}>
+        <Button title="Barcode" onPress={() => switchMode('barcode')} disabled={mode === 'barcode'} />
+        <Button title="Plate" onPress={() => switchMode('plate')} disabled={mode === 'plate'} />
+      </View>
+      {mode === 'plate' && (
+        <View style={styles.result}>
+          {photo ? (
+            <>
+              <Image source={{ uri: photo.uri }} style={styles.thumb} />
+              <Text>{photo.width} × {photo.height}, {Math.round((photo.base64?.length ?? 0) / 1024)} KB as base64</Text>
+              <Button title="Retake" onPress={() => setPhoto(null)} />
+            </>
+          ) : (
+            <Pressable style={[styles.shutter, taking && styles.dimmed]} onPress={takePhoto} disabled={taking} />
+          )}
+        </View>
+      )}
+      {mode === 'barcode' &&code && (
         <View style={styles.result}>
                     {loading ? (
             <Text>Looking up {code}…</Text>
@@ -105,4 +151,8 @@ const styles = StyleSheet.create({
   result: { padding: 16, gap: 8, alignItems: 'center', backgroundColor: 'white' },
   code: { fontSize: 18, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  modeRow: { flexDirection: 'row', justifyContent: 'center', gap: 24, backgroundColor: 'white' },
+  shutter: { width: 64, height: 64, borderRadius: 32, borderWidth: 4, borderColor: Colors.scarlet, backgroundColor: 'white' },
+  thumb: { width: 120, height: 160, borderRadius: 8 },
+  dimmed: { opacity: 0.4 },
 });
