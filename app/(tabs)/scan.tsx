@@ -64,6 +64,8 @@ export default function ScanScreen() {
     setEstimating(true);
     try {
       setEstimate(await estimatePlate(photo.base64, description));
+      setAdded(false);
+      setServings(1);
     } catch (err) {
       console.log('Estimate failed:', err);
     } finally {
@@ -77,6 +79,8 @@ export default function ScanScreen() {
     setFood(null);
     setPhoto(null);
     setEstimate(null);
+    setAdded(false);
+    setServings(1);
   }
 
   function handleAdd() {
@@ -90,6 +94,16 @@ export default function ScanScreen() {
         times(food.carbs),
         times(food.fat),
     );    
+    setAdded(true);
+  }
+
+  function handleAddPlate() {
+    if (!estimate) return;
+    const total = totalOf(estimate.foods);
+    const name = description.trim() || estimate.foods.map((f) => f.name).join(', ');
+    const label = servings === 1 ? name : `${name} (x${servings})`;
+    const times = (n: number) => Math.round(n * servings);
+    addEntry(label, times(total.calories), times(total.protein), times(total.carbs), times(total.fat));
     setAdded(true);
   }
 
@@ -140,9 +154,15 @@ export default function ScanScreen() {
                       <Text key={i}>{f.name} ({f.portion}): {f.calories} kcal</Text>
                     ))}
                     <Text style={styles.code}>Estimated total: {totalOf(estimate.foods).calories} kcal</Text>
+                    <View style={styles.row}>
+                      <Button title="−" onPress={() => setServings((s) => Math.max(0.5, s - 0.5))} disabled={added} />
+                      <Text>{servings} {servings === 1 ? 'plate' : 'plates'}</Text>
+                      <Button title="+" onPress={() => setServings((s) => s + 0.5)} disabled={added} />
+                    </View>
+                    <Button title={added ? 'Added ✓' : 'Add to today'} onPress={handleAddPlate} disabled={added} />
                   </>
                 )}
-                <Button title="Retake" onPress={() => { setPhoto(null); setEstimate(null); }} />
+                <Button title="Retake" onPress={() => { setPhoto(null); setEstimate(null); setAdded(false); setServings(1); setDescription(''); }} />              
               </>
             ) : (
               <Pressable accessibilityRole="button" accessibilityLabel="Take photo" style={[styles.shutter, taking && styles.dimmed]} onPress={takePhoto} disabled={taking} />
