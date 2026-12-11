@@ -192,9 +192,9 @@ export default function ScanScreen() {
                       editable={!added}
                     />
                     <View style={styles.row}>
-                      <Button title="−" onPress={() => setServings((s) => Math.max(0.5, s - 0.5))} disabled={added} />
+                      <StepButton symbol="−" label="Fewer plates" onPress={() => setServings((s) => Math.max(0.5, s - 0.5))} disabled={added} />
                       <Text>{servings} {servings === 1 ? 'plate' : 'plates'}</Text>
-                      <Button title="+" onPress={() => setServings((s) => s + 0.5)} disabled={added} />
+                      <StepButton symbol="+" label="More plates" onPress={() => setServings((s) => s + 0.5)} disabled={added} />
                     </View>
                     <Button title={added ? 'Added ✓' : 'Add to today'} onPress={handleAddPlate} disabled={added} />
                   </>
@@ -217,9 +217,9 @@ export default function ScanScreen() {
                   Per {food.servingSize}: {food.calories} kcal · {food.protein} g protein · {food.carbs} g carbs · {food.fat} g fat
                 </Text>
                 <View style={styles.row}>
-                  <Button title="−" onPress={() => setServings((s) => Math.max(0.5, s - 0.5))} disabled={added} />
+                  <StepButton symbol="−" label="Fewer servings" onPress={() => setServings((s) => Math.max(0.5, s - 0.5))} disabled={added} />
                     <Text>{servings} {servings === 1 ? 'serving' : 'servings'}</Text>
-                  <Button title="+" onPress={() => setServings((s) => s + 0.5)} disabled={added} />
+                  <StepButton symbol="+" label="More servings" onPress={() => setServings((s) => s + 0.5)} disabled={added} />
                 </View>
                 <Button
                   title={added ? 'Added ✓' : 'Add to today'}
@@ -244,6 +244,20 @@ export default function ScanScreen() {
   );
 }
 
+function StepButton({ symbol, label, onPress, disabled }: { symbol: string; label: string; onPress: () => void; disabled: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [styles.stepper, pressed && styles.pressed, disabled && styles.dimmed]}
+    >
+      <Text style={styles.stepperText}>{symbol}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   result: { padding: 16, gap: 8, alignItems: 'center', backgroundColor: 'white' },
@@ -258,4 +272,7 @@ const styles = StyleSheet.create({
   bannerText: { color: 'white', fontSize: 16, fontWeight: '600' },
   resultScroll: { flexGrow: 0, maxHeight: '65%', backgroundColor: 'white' },
   error: { color: Colors.scarlet, textAlign: 'center' },
+  stepper: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.scarletTint },
+  stepperText: { fontSize: 24, fontWeight: '600', color: Colors.scarlet },
+  pressed: { opacity: 0.6 },
 });
