@@ -1,10 +1,11 @@
+import { LabeledInput } from '@/components/LabeledInput';
 import { Colors } from '@/constants/theme';
 import { useEntries } from '@/context/EntriesContext';
 import { getWeeklyCalorieData } from '@/utils/chartData';
 import { isToday } from '@/utils/dateUtils';
 import { generateSampleWeekEntries } from '@/utils/seedData';
 import { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { FlatList, Keyboard, Pressable, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { BarChart } from 'react-native-chart-kit';
 
 
@@ -68,22 +69,22 @@ export default function HomeScreen() {
 
   //UI component of homescreen
   return (
-    <View style={styles.container}>
+    <Pressable style={styles.container} onPress={Keyboard.dismiss} accessible={false}>
       {/* Title */}
       <Text style={styles.appTitle}>Ohio State Nutrition App</Text>
 
       <Text style={styles.title}>Log an Entry</Text>
 
-      <TextInput style={styles.input}  placeholderTextColor={Colors.gray} placeholder="Food name" value={foodInput} onChangeText={setFoodInput} />
-
+      <LabeledInput label="Food name" style={styles.input} value={foodInput} onChangeText={setFoodInput} />
+      
       {/* Calorie Input */}
-      <TextInput style={styles.input}  placeholderTextColor={Colors.gray} placeholder="Calories" keyboardType="numeric" value={calorieInput} onChangeText={setCalorieInput}/>
+      <LabeledInput label="Calories" style={styles.input} keyboardType="numeric" value={calorieInput} onChangeText={setCalorieInput} />
 
       {/* Macro Inputs */}
       <View style={styles.macroRow}>
-        <TextInput style={[styles.input, styles.macroInput]}  placeholderTextColor={Colors.gray} placeholder="Protein (g)" keyboardType="numeric" value={proteinInput} onChangeText={setProteinInput} />
-        <TextInput style={[styles.input, styles.macroInput]}  placeholderTextColor={Colors.gray} placeholder="Carbs (g)" keyboardType="numeric" value={carbsInput} onChangeText={setCarbsInput} />
-        <TextInput style={[styles.input, styles.macroInput]}  placeholderTextColor={Colors.gray} placeholder="Fat (g)" keyboardType="numeric" value={fatInput} onChangeText={setFatInput} />
+        <LabeledInput label="Protein (g)" containerStyle={styles.macroInput} style={styles.input} keyboardType="numeric" value={proteinInput} onChangeText={setProteinInput} />
+        <LabeledInput label="Carbs (g)" containerStyle={styles.macroInput} style={styles.input} keyboardType="numeric" value={carbsInput} onChangeText={setCarbsInput} />
+        <LabeledInput label="Fat (g)" containerStyle={styles.macroInput} style={styles.input} keyboardType="numeric" value={fatInput} onChangeText={setFatInput} />
       </View>
 
       {/* Add Entry Button */}
@@ -142,7 +143,7 @@ export default function HomeScreen() {
       />
 
       
-    </View>
+    </Pressable>
   );
 }
 
