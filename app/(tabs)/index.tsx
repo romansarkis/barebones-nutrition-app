@@ -74,16 +74,16 @@ export default function HomeScreen() {
 
       <Text style={styles.title}>Log an Entry</Text>
 
-      <TextInput style={styles.input} placeholder="Food name" value={foodInput} onChangeText={setFoodInput} />
+      <TextInput style={styles.input}  placeholderTextColor={Colors.gray} placeholder="Food name" value={foodInput} onChangeText={setFoodInput} />
 
       {/* Calorie Input */}
-      <TextInput style={styles.input} placeholder="Calories" keyboardType="numeric" value={calorieInput} onChangeText={setCalorieInput}/>
+      <TextInput style={styles.input}  placeholderTextColor={Colors.gray} placeholder="Calories" keyboardType="numeric" value={calorieInput} onChangeText={setCalorieInput}/>
 
       {/* Macro Inputs */}
       <View style={styles.macroRow}>
-        <TextInput style={[styles.input, styles.macroInput]} placeholder="Protein (g)" keyboardType="numeric" value={proteinInput} onChangeText={setProteinInput} />
-        <TextInput style={[styles.input, styles.macroInput]} placeholder="Carbs (g)" keyboardType="numeric" value={carbsInput} onChangeText={setCarbsInput} />
-        <TextInput style={[styles.input, styles.macroInput]} placeholder="Fat (g)" keyboardType="numeric" value={fatInput} onChangeText={setFatInput} />
+        <TextInput style={[styles.input, styles.macroInput]}  placeholderTextColor={Colors.gray} placeholder="Protein (g)" keyboardType="numeric" value={proteinInput} onChangeText={setProteinInput} />
+        <TextInput style={[styles.input, styles.macroInput]}  placeholderTextColor={Colors.gray} placeholder="Carbs (g)" keyboardType="numeric" value={carbsInput} onChangeText={setCarbsInput} />
+        <TextInput style={[styles.input, styles.macroInput]}  placeholderTextColor={Colors.gray} placeholder="Fat (g)" keyboardType="numeric" value={fatInput} onChangeText={setFatInput} />
       </View>
 
       {/* Add Entry Button */}

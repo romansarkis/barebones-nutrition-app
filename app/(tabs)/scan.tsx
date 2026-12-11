@@ -5,7 +5,7 @@ import { estimatePlate, totalOf, type PlateEstimate } from '@/utils/plateEstimat
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { ImageManipulator, SaveFormat, type ImageResult } from 'expo-image-manipulator';
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Button, Image, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Animated, Button, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { GestureDetector, usePinchGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -150,7 +150,7 @@ export default function ScanScreen() {
           <Button title="Plate" onPress={() => switchMode('plate')} disabled={mode === 'plate'} />
         </View>
         {mode === 'plate' && (
-          <View style={styles.result}>
+          <ScrollView style={styles.resultScroll} contentContainerStyle={styles.result} keyboardShouldPersistTaps="handled">
             {photo ? (
               <>
                 <Image source={{ uri: photo.uri }} style={styles.thumb} />
@@ -158,6 +158,7 @@ export default function ScanScreen() {
                 <TextInput
                   style={styles.input}
                   placeholder="What is it? (optional)"
+                  placeholderTextColor={Colors.gray}
                   value={description}
                   onChangeText={setDescription}
                   returnKeyType="done"
@@ -196,7 +197,7 @@ export default function ScanScreen() {
             ) : (
               <Pressable accessibilityRole="button" accessibilityLabel="Take photo" style={[styles.shutter, taking && styles.dimmed]} onPress={takePhoto} disabled={taking} />
             )}
-          </View>
+          </ScrollView>
         )}
         {mode === 'barcode' &&code && (
           <View style={styles.result}>
@@ -248,4 +249,5 @@ const styles = StyleSheet.create({
   input: { alignSelf: 'stretch', borderWidth: 1, borderColor: Colors.grayLight, borderRadius: 8, padding: 10 },
   banner: { position: 'absolute', top: 8, left: 16, right: 16, padding: 12, borderRadius: 12, backgroundColor: Colors.textPrimary, alignItems: 'center' },
   bannerText: { color: 'white', fontSize: 16, fontWeight: '600' },
+  resultScroll: { flexGrow: 0, maxHeight: '65%', backgroundColor: 'white' },
 });

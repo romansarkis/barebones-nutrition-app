@@ -2,7 +2,7 @@ import { MacroBar } from '@/components/MacroBar';
 import { Colors } from '@/constants/theme';
 import { Entry, useEntries } from '@/context/EntriesContext';
 import { useState } from 'react';
-import { FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 
 export default function ExploreScreen() {
@@ -77,8 +77,8 @@ export default function ExploreScreen() {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <TouchableOpacity style={styles.entryRow} onPress={() => openEditModal(item)}>
-            <View>
-              <Text style={styles.food}>{item.food || 'Untitled entry'}</Text>
+            <View style={styles.leftSide}>
+              <Text style={styles.food} numberOfLines={1}>{item.food || 'Untitled entry'}</Text>
               <Text style={styles.timestamp}>
                 {new Date(item.date).toLocaleDateString()} · {new Date(item.date).toLocaleTimeString()}
               </Text>
@@ -93,16 +93,16 @@ export default function ExploreScreen() {
       />
 
       <Modal visible={editingEntry !== null} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView style={styles.modalOverlay} behavior="padding">
           <View style={styles.modalContent}>
             <Text style={styles.title}>Edit Entry</Text>
 
-            <TextInput style={styles.input} placeholder="Food name" value={foodInput} onChangeText={setFoodInput} />
-            <TextInput style={styles.input} placeholder="Calories" keyboardType="numeric" value={calorieInput} onChangeText={setCalorieInput} />
+            <TextInput style={styles.input}  placeholderTextColor={Colors.gray} placeholder="Food name" value={foodInput} onChangeText={setFoodInput} />
+            <TextInput style={styles.input}  placeholderTextColor={Colors.gray} placeholder="Calories" keyboardType="numeric" value={calorieInput} onChangeText={setCalorieInput} />
             <View style={styles.macroRow}>
-              <TextInput style={[styles.input, styles.macroInput]} placeholder="Protein (g)" keyboardType="numeric" value={proteinInput} onChangeText={setProteinInput} />
-              <TextInput style={[styles.input, styles.macroInput]} placeholder="Carbs (g)" keyboardType="numeric" value={carbsInput} onChangeText={setCarbsInput} />
-              <TextInput style={[styles.input, styles.macroInput]} placeholder="Fat (g)" keyboardType="numeric" value={fatInput} onChangeText={setFatInput} />
+              <TextInput style={[styles.input, styles.macroInput]}  placeholderTextColor={Colors.gray} placeholder="Protein (g)" keyboardType="numeric" value={proteinInput} onChangeText={setProteinInput} />
+              <TextInput style={[styles.input, styles.macroInput]}  placeholderTextColor={Colors.gray} placeholder="Carbs (g)" keyboardType="numeric" value={carbsInput} onChangeText={setCarbsInput} />
+              <TextInput style={[styles.input, styles.macroInput]}  placeholderTextColor={Colors.gray} placeholder="Fat (g)" keyboardType="numeric" value={fatInput} onChangeText={setFatInput} />
             </View>
 
             <TouchableOpacity style={styles.button} onPress={handleSave}>
@@ -115,7 +115,7 @@ export default function ExploreScreen() {
               <Text style={styles.cancelText}>Cancel</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -140,6 +140,7 @@ const styles = StyleSheet.create({
   cancelText: { color: '#666', fontSize: 16 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   modalContent: { backgroundColor: '#fff', borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20, paddingBottom: 40 },
+  leftSide: { flex: 1, marginRight: 12 },
   rightSide: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   legend: {
   flexDirection: 'row',
