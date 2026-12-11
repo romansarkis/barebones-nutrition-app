@@ -5,7 +5,7 @@ import { estimatePlate, totalOf, type PlateEstimate } from '@/utils/plateEstimat
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { ImageManipulator, SaveFormat, type ImageResult } from 'expo-image-manipulator';
 import { useRef, useState } from 'react';
-import { Button, Image, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Animated, Button, Image, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { GestureDetector, usePinchGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -27,6 +27,7 @@ export default function ScanScreen() {
   const [estimate, setEstimate] = useState<PlateEstimate | null>(null);
   const [estimating, setEstimating] = useState(false);
   const [name, setName] = useState('');
+  const [banner] = useState(() => new Animated.Value(0));
 
   const pinch = usePinchGesture({
       runOnJS: true,
@@ -86,6 +87,16 @@ export default function ScanScreen() {
     setServings(1);
   }
 
+  function showAdded() {
+    setAdded(true);
+    AccessibilityInfo.announceForAccessibility("Added to today's log");
+    Animated.sequence([
+      Animated.timing(banner, { toValue: 1, duration: 250, useNativeDriver: true }),
+      Animated.delay(1500),
+      Animated.timing(banner, { toValue: 0, duration: 250, useNativeDriver: true }),
+    ]).start(() => setAdded(false));
+  }
+
   function handleAdd() {
     if (!food) return;
     const label = servings === 1 ? food.name : `${food.name} (x${servings})`;
@@ -97,7 +108,7 @@ export default function ScanScreen() {
         times(food.carbs),
         times(food.fat),
     );    
-    setAdded(true);
+    showAdded();
   }
 
   function handleAddPlate() {
@@ -107,7 +118,7 @@ export default function ScanScreen() {
     const label = servings === 1 ? base : `${base} (x${servings})`;
     const times = (n: number) => Math.round(n * servings);
     addEntry(label, times(total.calories), times(total.protein), times(total.carbs), times(total.fat));
-    setAdded(true);
+    showAdded();
   }
 
   const total = totalOf(estimate?.foods ?? []);
@@ -214,6 +225,12 @@ export default function ScanScreen() {
             <Button title="Scan again" onPress={() => { setCode(null); setFood(null); setAdded(false); setServings(1); }} />
           </View>
         )}
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.banner, { opacity: banner, transform: [{ translateY: banner.interpolate({ inputRange: [0, 1], outputRange: [-20, 0] }) }] }]}
+        >
+          <Text style={styles.bannerText}>{"Added to today's log ✓"}</Text>
+        </Animated.View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -229,4 +246,6 @@ const styles = StyleSheet.create({
   thumb: { width: 120, height: 160, borderRadius: 8 },
   dimmed: { opacity: 0.4 },
   input: { alignSelf: 'stretch', borderWidth: 1, borderColor: Colors.grayLight, borderRadius: 8, padding: 10 },
+  banner: { position: 'absolute', top: 8, left: 16, right: 16, padding: 12, borderRadius: 12, backgroundColor: Colors.textPrimary, alignItems: 'center' },
+  bannerText: { color: 'white', fontSize: 16, fontWeight: '600' },
 });
