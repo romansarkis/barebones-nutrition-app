@@ -1,14 +1,15 @@
 const CHAT_URL = process.env.EXPO_PUBLIC_CHAT_URL;
 const CHAT_PASSWORD = process.env.EXPO_PUBLIC_CHAT_PASSWORD;
 
-export type PlateFood = { name: string; portion: string; calories: number; protein: number; carbs: number; fat: number };
-export type PlateEstimate = { plates: number; foods: PlateFood[] };
+export type PlateFood = { name: string; portion: string; grams: number; calories: number; protein: number; carbs: number; fat: number };
+export type PlateEstimate = { dish: string; plates: number; foods: PlateFood[] };
 
 const PLATE_PROMPT = 
 `You estimate nutrition from a meal photo for a food-logging app.
 Reply with JSON only, in this shape:
-{"plates": number, "foods": [{"name": string, "portion": string, "calories": number, "protein": number, "carbs": number, "fat": number}]}
+{"dish": string, "plates": number, "foods": [{"name": string, "portion": string, "grams": number, "calories": number, "protein": number, "carbs": number, "fat": number}]}
 protein, carbs and fat are grams. Use whole numbers.
+dish is a short name for the meal, 2 to 5 words, like "Chicken stir-fry". grams is each food's estimated weight.
 If there is more than one plate, list the foods for ONE plate. Include drinks you can see.
 Count butter or oil when the dish is usually cooked with it.
 If the user describes the meal, trust their description over what you see.`;

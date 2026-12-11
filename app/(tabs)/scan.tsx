@@ -26,6 +26,7 @@ export default function ScanScreen() {
   const [description, setDescription] = useState('');
   const [estimate, setEstimate] = useState<PlateEstimate | null>(null);
   const [estimating, setEstimating] = useState(false);
+  const [name, setName] = useState('');
 
   const pinch = usePinchGesture({
       runOnJS: true,
@@ -63,7 +64,9 @@ export default function ScanScreen() {
     if (!photo?.base64) return;
     setEstimating(true);
     try {
-      setEstimate(await estimatePlate(photo.base64, description));
+      const result = await estimatePlate(photo.base64, description);
+      setEstimate(result);
+      setName(result.dish || description.trim());
       setAdded(false);
       setServings(1);
     } catch (err) {
@@ -100,13 +103,14 @@ export default function ScanScreen() {
   function handleAddPlate() {
     if (!estimate) return;
     const total = totalOf(estimate.foods);
-    const name = description.trim() || estimate.foods.map((f) => f.name).join(', ');
-    const label = servings === 1 ? name : `${name} (x${servings})`;
+    const base = name.trim() || estimate.foods.map((f) => f.name).join(', ');
+    const label = servings === 1 ? base : `${base} (x${servings})`;
     const times = (n: number) => Math.round(n * servings);
     addEntry(label, times(total.calories), times(total.protein), times(total.carbs), times(total.fat));
     setAdded(true);
   }
 
+  const total = totalOf(estimate?.foods ?? []);
   if (!permission) return null;
 
   if (!permission.granted) {
@@ -151,9 +155,23 @@ export default function ScanScreen() {
                 {estimate && (
                   <>
                     {estimate.foods.map((f, i) => (
-                      <Text key={i}>{f.name} ({f.portion}): {f.calories} kcal</Text>
+                      <View key={i}>
+                        <Text>{f.name}, about {f.grams} g ({f.portion})</Text>
+                        <Text>{f.calories} kcal · {f.protein} g protein · {f.carbs} g carbs · {f.fat} g fat</Text>
+                      </View>
                     ))}
-                    <Text style={styles.code}>Estimated total: {totalOf(estimate.foods).calories} kcal</Text>
+                    <Text style={styles.code}>Estimated total: {total.calories} kcal</Text>
+                    <Text>{total.protein} g protein · {total.carbs} g carbs · {total.fat} g fat</Text>
+                    <Text>Log as</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Name for your log"
+                      placeholderTextColor={Colors.gray}
+                      accessibilityLabel="Name for your log"
+                      value={name}
+                      onChangeText={setName}
+                      editable={!added}
+                    />
                     <View style={styles.row}>
                       <Button title="−" onPress={() => setServings((s) => Math.max(0.5, s - 0.5))} disabled={added} />
                       <Text>{servings} {servings === 1 ? 'plate' : 'plates'}</Text>
