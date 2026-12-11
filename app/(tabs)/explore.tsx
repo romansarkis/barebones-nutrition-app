@@ -3,7 +3,7 @@ import { MacroBar } from '@/components/MacroBar';
 import { Colors } from '@/constants/theme';
 import { Entry, useEntries } from '@/context/EntriesContext';
 import { useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Keyboard, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 
 export default function ExploreScreen() {
@@ -95,7 +95,8 @@ export default function ExploreScreen() {
 
       <Modal visible={editingEntry !== null} animationType="slide" transparent>
         <KeyboardAvoidingView style={styles.modalOverlay} behavior="padding">
-          <View style={styles.modalContent}>
+          <Pressable style={{ flex: 1 }} onPress={Keyboard.dismiss} accessible={false} />
+          <Pressable style={styles.modalContent} onPress={Keyboard.dismiss} accessible={false}>
             <Text style={styles.title}>Edit Entry</Text>
 
             <LabeledInput label="Food name" style={styles.input} value={foodInput} onChangeText={setFoodInput} />
@@ -115,7 +116,7 @@ export default function ExploreScreen() {
             <TouchableOpacity style={styles.cancelButton} onPress={() => setEditingEntry(null)}>
               <Text style={styles.cancelText}>Cancel</Text>
             </TouchableOpacity>
-          </View>
+          </Pressable>
         </KeyboardAvoidingView>
       </Modal>
     </View>

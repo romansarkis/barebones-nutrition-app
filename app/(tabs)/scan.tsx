@@ -1,3 +1,4 @@
+import { LabeledInput } from '@/components/LabeledInput';
 import { Colors } from '@/constants/theme';
 import { useEntries } from '@/context/EntriesContext';
 import { lookupBarcode, type FoodInfo } from '@/utils/openFoodFacts';
@@ -5,7 +6,7 @@ import { estimatePlate, totalOf, type PlateEstimate } from '@/utils/plateEstimat
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { ImageManipulator, SaveFormat, type ImageResult } from 'expo-image-manipulator';
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Button, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Animated, Button, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, usePinchGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -160,11 +161,13 @@ export default function ScanScreen() {
             {photo ? (
               <>
                 <Image source={{ uri: photo.uri }} style={styles.thumb} />
-                <Text>{photo.width} × {photo.height}, {Math.round((photo.base64?.length ?? 0) / 1024)} KB as base64</Text>
-                <TextInput
+                {/* image dimensions and file size debug line */}
+                {/* <Text>{photo.width} × {photo.height}, {Math.round((photo.base64?.length ?? 0) / 1024)} KB as base64</Text> */}
+                <LabeledInput
+                  label="What is it? (optional)"
+                  containerStyle={styles.field}
                   style={styles.input}
-                  placeholder="What is it? (optional)"
-                  placeholderTextColor={Colors.gray}
+                  placeholder="e.g. salmon, mashed potatoes, broccolini"
                   value={description}
                   onChangeText={setDescription}
                   returnKeyType="done"
@@ -181,12 +184,11 @@ export default function ScanScreen() {
                     ))}
                     <Text style={styles.code}>Estimated total: {total.calories} kcal</Text>
                     <Text>{total.protein} g protein · {total.carbs} g carbs · {total.fat} g fat</Text>
-                    <Text>Log as</Text>
-                    <TextInput
+                    <LabeledInput
+                      label="Log as"
+                      containerStyle={styles.field}
                       style={styles.input}
                       placeholder="Name for your log"
-                      placeholderTextColor={Colors.gray}
-                      accessibilityLabel="Name for your log"
                       value={name}
                       onChangeText={setName}
                       editable={!added}
@@ -275,4 +277,5 @@ const styles = StyleSheet.create({
   stepper: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.scarletTint },
   stepperText: { fontSize: 24, fontWeight: '600', color: Colors.scarlet },
   pressed: { opacity: 0.6 },
+  field: { alignSelf: 'stretch' },
 });
