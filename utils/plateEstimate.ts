@@ -14,6 +14,14 @@ If there is more than one plate, list the foods for ONE plate. Include drinks yo
 Count butter or oil when the dish is usually cooked with it.
 If the user describes the meal, trust their description over what you see.`;
 
+function friendlyMessage(status: number, body: string): string {
+  if (status === 401) return 'The app could not sign in to the estimate service.';
+  if (status === 413) return 'That photo is too large. Try taking it again.';
+  if (status === 400 && body.includes('content_filter')) return 'This photo could not be analyzed. Try a different photo.';
+  if (status >= 500) return 'The estimate service is having trouble. Try again in a minute.';
+  return `Something went wrong (error ${status}). Try again.`;
+}
+
 export async function estimatePlate(base64: string, description: string): Promise<PlateEstimate> {
   const auth = 'Basic ' + btoa(`gail:${CHAT_PASSWORD}`);
   const note = description.trim() ? `The user says this is: ${description.trim()}` : 'The user gave no description.';
@@ -31,10 +39,14 @@ export async function estimatePlate(base64: string, description: string): Promis
         ] },
       ],
     }),
-  });
-  if (!res.ok) throw new Error(`Estimate failed (status ${res.status})`);
+  }).catch(() => { throw new Error("Can't reach the estimate service. Check your internet connection."); });
+  if (!res.ok) throw new Error(friendlyMessage(res.status, await res.text()));
   const data = await res.json();
-  return JSON.parse(data.choices[0].message.content);
+  try {
+    return JSON.parse(data.choices[0].message.content);
+  } catch {
+    throw new Error("Couldn't read the estimate. Try again.");
+  }
 }
 
 export function totalOf(foods: PlateFood[]) {

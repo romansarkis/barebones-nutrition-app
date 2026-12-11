@@ -27,6 +27,7 @@ export default function ScanScreen() {
   const [estimate, setEstimate] = useState<PlateEstimate | null>(null);
   const [estimating, setEstimating] = useState(false);
   const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [banner] = useState(() => new Animated.Value(0));
 
   const pinch = usePinchGesture({
@@ -48,6 +49,7 @@ export default function ScanScreen() {
 
   async function takePhoto() {
     setTaking(true);
+    setError(null);
       try {
           const shot = await cameraRef.current?.takePictureAsync();
           if (!shot) return;
@@ -64,6 +66,7 @@ export default function ScanScreen() {
   async function handleEstimate() {
     if (!photo?.base64) return;
     setEstimating(true);
+    setError(null);
     try {
       const result = await estimatePlate(photo.base64, description);
       setEstimate(result);
@@ -72,6 +75,9 @@ export default function ScanScreen() {
       setServings(1);
     } catch (err) {
       console.log('Estimate failed:', err);
+      const message = err instanceof Error ? err.message : 'Something went wrong. Try again.';
+      setError(message);
+      AccessibilityInfo.announceForAccessibility(message);
     } finally {
       setEstimating(false);
     }
@@ -164,6 +170,7 @@ export default function ScanScreen() {
                   returnKeyType="done"
                 />
                 <Button title={estimating ? 'Estimating…' : 'Estimate'} onPress={handleEstimate} disabled={estimating} />
+                {error && <Text style={styles.error}>{error}</Text>}
                 {estimate && (
                   <>
                     {estimate.foods.map((f, i) => (
@@ -250,4 +257,5 @@ const styles = StyleSheet.create({
   banner: { position: 'absolute', top: 8, left: 16, right: 16, padding: 12, borderRadius: 12, backgroundColor: Colors.textPrimary, alignItems: 'center' },
   bannerText: { color: 'white', fontSize: 16, fontWeight: '600' },
   resultScroll: { flexGrow: 0, maxHeight: '65%', backgroundColor: 'white' },
+  error: { color: Colors.scarlet, textAlign: 'center' },
 });
