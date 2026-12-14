@@ -14,6 +14,7 @@ export default function RecipeScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { addEntry } = useEntries();
+  const [eaten, setEaten] = useState(1); // servings the user ate, separate from how many the recipe makes
 
   const shown = recipe ? scaleRecipe(recipe, servings) : null; // re-scaled from the original every render
   const per = shown ? perServing(shown) : null;
@@ -25,6 +26,7 @@ export default function RecipeScreen() {
     setError(null);
     try {
       setRecipe(await suggestRecipe(ingredients, servings));
+      setEaten(1);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong. Try again.';
       setError(message);
@@ -36,8 +38,10 @@ export default function RecipeScreen() {
 
   function handleLog() {
     if (!shown || !per) return;
-    addEntry(shown.title, Math.round(per.calories), Math.round(per.protein), Math.round(per.carbs), Math.round(per.fat));
-    AccessibilityInfo.announceForAccessibility("Added 1 serving to today's log");
+    const label = eaten === 1 ? shown.title : `${shown.title} (x${eaten})`;
+    const times = (n: number) => Math.round(n * eaten);
+    addEntry(label, times(per.calories), times(per.protein), times(per.carbs), times(per.fat));
+    AccessibilityInfo.announceForAccessibility("Added to today's log");
     router.back();
   }
 
@@ -45,11 +49,11 @@ export default function RecipeScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.container} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
       <LabeledInput label="What ingredients do you have?" placeholder="e.g. chicken, rice, broccoli" style={styles.input} value={ingredients} onChangeText={setIngredients} multiline />
 
-      <Text style={styles.label}>Servings</Text>
+      <Text style={styles.label}>Makes</Text>
       <View style={styles.row}>
-        <StepButton symbol="−" label="Fewer servings" onPress={() => setServings((s) => Math.max(1, s - 1))} disabled={loading || servings <= 1} />
+        <StepButton symbol="−" label="Makes fewer servings" onPress={() => setServings((s) => Math.max(1, s - 1))} disabled={loading || servings <= 1} />
         <Text style={styles.count}>{servings}</Text>
-        <StepButton symbol="+" label="More servings" onPress={() => setServings((s) => s + 1)} disabled={loading} />
+        <StepButton symbol="+" label="Makes more servings" onPress={() => setServings((s) => s + 1)} disabled={loading} />
       </View>
 
       <TouchableOpacity style={[styles.button, !canSuggest && styles.dimmed]} onPress={handleSuggest} disabled={!canSuggest} accessibilityRole="button">
@@ -65,7 +69,7 @@ export default function RecipeScreen() {
           </Text>
           <Text style={styles.note}>Nutrition is an estimate.</Text>
 
-          <Text style={styles.heading}>Ingredients ({shown.servings} servings)</Text>
+          <Text style={styles.heading}>Ingredients (makes {shown.servings})</Text>
           {shown.ingredients.map((ing, i) => (
             <Text key={i} style={styles.item}>• {Number(ing.amount.toFixed(2))} {ing.unit} {ing.name}</Text>
           ))}
@@ -75,8 +79,17 @@ export default function RecipeScreen() {
             <Text key={i} style={styles.item}>{i + 1}. {step}</Text>
           ))}
 
+          <Text style={styles.label}>Servings eaten</Text>
+          <View style={styles.row}>
+            <StepButton symbol="−" label="Fewer servings eaten" onPress={() => setEaten((e) => Math.max(0.5, e - 0.5))} disabled={eaten <= 0.5} />
+            <Text style={styles.count}>{eaten}</Text>
+            <StepButton symbol="+" label="More servings eaten" onPress={() => setEaten((e) => e + 0.5)} disabled={false} />
+          </View>
+
           <TouchableOpacity style={styles.button} onPress={handleLog} accessibilityRole="button">
-            <Text style={styles.buttonText}>Log 1 serving</Text>
+            <Text style={styles.buttonText}>
+              Log {eaten} {eaten === 1 ? 'serving' : 'servings'} · {Math.round(per.calories * eaten)} kcal
+            </Text>
           </TouchableOpacity>
         </View>
       )}
