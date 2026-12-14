@@ -1,4 +1,5 @@
 import { LabeledInput } from '@/components/LabeledInput';
+import { StepButton } from '@/components/StepButton';
 import { Colors } from '@/constants/theme';
 import { useEntries } from '@/context/EntriesContext';
 import { lookupBarcode, type FoodInfo } from '@/utils/openFoodFacts';
@@ -246,20 +247,6 @@ export default function ScanScreen() {
   );
 }
 
-function StepButton({ symbol, label, onPress, disabled }: { symbol: string; label: string; onPress: () => void; disabled: boolean }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [styles.stepper, pressed && styles.pressed, disabled && styles.dimmed]}
-    >
-      <Text style={styles.stepperText}>{symbol}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   result: { padding: 16, gap: 8, alignItems: 'center', backgroundColor: 'white' },
@@ -274,8 +261,5 @@ const styles = StyleSheet.create({
   bannerText: { color: 'white', fontSize: 16, fontWeight: '600' },
   resultScroll: { flexGrow: 0, maxHeight: '65%', backgroundColor: 'white' },
   error: { color: Colors.scarlet, textAlign: 'center' },
-  stepper: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.scarletTint },
-  stepperText: { fontSize: 24, fontWeight: '600', color: Colors.scarlet },
-  pressed: { opacity: 0.6 },
   field: { alignSelf: 'stretch' },
 });

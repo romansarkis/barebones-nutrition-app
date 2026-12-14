@@ -2,6 +2,8 @@ const CHAT_URL = process.env.EXPO_PUBLIC_CHAT_URL;
 const CHAT_PASSWORD = process.env.EXPO_PUBLIC_CHAT_PASSWORD;
 
 export type PlateFood = { name: string; portion: string; grams: number; calories: number; protein: number; carbs: number; fat: number };
+// Any food-like thing with these four numbers (a plate food, a recipe ingredient, ...)
+export type Macros = { calories: number; protein: number; carbs: number; fat: number };
 export type PlateEstimate = { dish: string; plates: number; foods: PlateFood[] };
 
 const PLATE_PROMPT = 
@@ -14,7 +16,7 @@ If there is more than one plate, list the foods for ONE plate. Include drinks yo
 Count butter or oil when the dish is usually cooked with it.
 If the user describes the meal, trust their description over what you see.`;
 
-function friendlyMessage(status: number, body: string): string {
+export function friendlyMessage(status: number, body: string): string {
   if (status === 401) return 'The app could not sign in to the estimate service.';
   if (status === 413) return 'That photo is too large. Try taking it again.';
   if (status === 400 && body.includes('content_filter')) return 'This photo could not be analyzed. Try a different photo.';
@@ -49,7 +51,7 @@ export async function estimatePlate(base64: string, description: string): Promis
   }
 }
 
-export function totalOf(foods: PlateFood[]) {
+export function totalOf(foods: Macros[]) {
   return foods.reduce(
     (sum, f) => ({ calories: sum.calories + f.calories, protein: sum.protein + f.protein, carbs: sum.carbs + f.carbs, fat: sum.fat + f.fat }),
     { calories: 0, protein: 0, carbs: 0, fat: 0 },

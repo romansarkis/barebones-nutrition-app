@@ -1,3 +1,4 @@
+import { EntriesProvider } from '@/context/EntriesContext';
 import { Stack } from 'expo-router';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
@@ -16,10 +17,12 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1}}>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-        </Stack>
+        <EntriesProvider>
+          <Stack>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Recipe' }} />
+          </Stack>
+        </EntriesProvider>
         <StatusBar style="auto" />
       </ThemeProvider>
     </GestureHandlerRootView>

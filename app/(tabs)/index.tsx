@@ -4,8 +4,9 @@ import { useEntries } from '@/context/EntriesContext';
 import { getWeeklyCalorieData } from '@/utils/chartData';
 import { isToday } from '@/utils/dateUtils';
 import { generateSampleWeekEntries } from '@/utils/seedData';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Keyboard, Pressable, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { BarChart } from 'react-native-chart-kit';
 
 
@@ -69,7 +70,7 @@ export default function HomeScreen() {
 
   //UI component of homescreen
   return (
-    <Pressable style={styles.container} onPress={Keyboard.dismiss} accessible={false}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {/* Title */}
       <Text style={styles.appTitle}>Ohio State Nutrition App</Text>
 
@@ -90,6 +91,11 @@ export default function HomeScreen() {
       {/* Add Entry Button */}
       <TouchableOpacity style={styles.button} onPress={handleAddEntry}>
         <Text style={styles.buttonText}>Add Entry</Text>
+      </TouchableOpacity>
+
+      {/* Opens the recipe pop-up (app/modal.tsx) */}
+      <TouchableOpacity style={styles.secondaryButton} onPress={() => router.push('/modal')} accessibilityRole="button">
+        <Text style={styles.secondaryButtonText}>Use a recipe</Text>
       </TouchableOpacity>
 
       {/* Temporary — for demoing a full week's data. Remove before final submission. */}
@@ -125,30 +131,27 @@ export default function HomeScreen() {
       *   Pull data from entries useState and display it in a FlatList
       *   If no entries exist, display a message saying "No entries yet."
       */}
-      <FlatList
-        data={todaysEntries}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.entryRow}>
-            <View>
-              <Text style={styles.food}>{item.food || 'Untitled entry'}</Text>
-              <Text style={styles.timestamp}>
-                {item.protein}g Protein, {item.carbs}g Carbs, {item.fat}g Fat
-              </Text>
-            </View>
-            <Text>{item.calories} cal</Text>
+      {todaysEntries.length === 0 && <Text style={styles.empty}>No entries yet.</Text>}
+      {todaysEntries.map((item) => (
+        <View key={item.id} style={styles.entryRow}>
+          <View>
+            <Text style={styles.food}>{item.food || 'Untitled entry'}</Text>
+            <Text style={styles.timestamp}>
+              {item.protein}g Protein, {item.carbs}g Carbs, {item.fat}g Fat
+            </Text>
           </View>
-        )}
-        ListEmptyComponent={<Text style={styles.empty}>No entries yet.</Text>}
-      />
+          <Text>{item.calories} cal</Text>
+        </View>
+      ))}
 
       
-    </Pressable>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingTop: 60, paddingHorizontal: 20, backgroundColor: '#fff' },
+  container: { flex: 1, backgroundColor: '#fff' },
+  content: { paddingTop: 60, paddingHorizontal: 20, paddingBottom: 24 },
   appTitle: { fontSize: 14, fontWeight: '600', color: Colors.scarlet, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 },
   title: { fontSize: 24, fontWeight: 'bold', marginBottom: 16 },
   subtitle: { fontSize: 18, fontWeight: '600', marginTop: 24, marginBottom: 8 },
@@ -165,4 +168,6 @@ const styles = StyleSheet.create({
   chartTitle: { fontSize: 16, fontWeight: '600', marginBottom: 8, color: '#1a1a1a', },
   demoButton: { backgroundColor: '#e5e5e5', paddingVertical: 8, borderRadius: 6, alignItems: 'center', marginBottom: 12, },
   demoButtonText: { color: '#555', fontSize: 13, },
+  secondaryButton: { borderWidth: 2, borderColor: Colors.scarlet, borderRadius: 8, padding: 10, marginTop: 8, marginBottom: 12, alignItems: 'center' },
+  secondaryButtonText: { color: Colors.scarlet, fontSize: 16, fontWeight: '600' },
 });

@@ -1,6 +1,5 @@
 import { Tabs } from 'expo-router';
 
-import { EntriesProvider } from '@/context/EntriesContext';
 
 import { HapticTab } from '@/components/haptic-tab';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -11,7 +10,6 @@ export default function TabLayout() {
   const colorScheme = useColorScheme();
 
   return (
-    <EntriesProvider>
       <Tabs
         screenOptions={{
           tabBarActiveTintColor: Colors[colorScheme ? 'light' : 'dark'].tint,
@@ -47,6 +45,5 @@ export default function TabLayout() {
           }}
         />
       </Tabs>
-    </EntriesProvider>
   );
 }
