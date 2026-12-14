@@ -9,7 +9,7 @@ Reply with JSON only, in this shape:
 Amounts and nutrition are for the WHOLE recipe, not one serving. protein, carbs and fat are grams.
 amount is a number like 0.5 or 2. unit is a short word like "cup" or "tbsp", or "" for whole items like eggs.
 Use mostly the ingredients the user has. You may add common pantry items like oil, salt and spices, and count their calories.
-Keep it to 8 steps or fewer, one short sentence each.`;
+Keep it to 8 steps or fewer, one short sentence each. Don't mention a number of servings, people or bowls in the steps.`;
 
 // One ingredient: how much to use, plus its nutrition for that amount
 export type RecipeIngredient = { name: string; amount: number; unit: string; grams: number; calories: number; protein: number; carbs: number; fat: number };
