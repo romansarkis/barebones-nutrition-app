@@ -2,6 +2,7 @@ import { LabeledInput } from '@/components/LabeledInput';
 import { StepButton } from '@/components/StepButton';
 import { Colors } from '@/constants/theme';
 import { useEntries } from '@/context/EntriesContext';
+import bookRecipes from '@/data/book-recipes.json';
 import { perServing, scaleRecipe, suggestRecipe, type Recipe } from '@/utils/recipe';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -36,6 +37,14 @@ export default function RecipeScreen() {
     }
   }
 
+  // Show a cookbook recipe in the card, starting at the book's own batch size
+  function handlePickBook(bookRecipe: Recipe) {
+    setRecipe(bookRecipe);
+    setServings(bookRecipe.servings);
+    setEaten(1);
+    setError(null);
+  }
+
   function handleLog() {
     if (!shown || !per) return;
     const label = eaten === 1 ? shown.title : `${shown.title} (x${eaten})`;
@@ -60,10 +69,19 @@ export default function RecipeScreen() {
         <Text style={styles.buttonText}>{loading ? 'Thinking…' : 'Suggest a recipe'}</Text>
       </TouchableOpacity>
       {error && <Text style={styles.error}>{error}</Text>}
+      <Text style={styles.label}>Or pick one from a cookbook</Text>
+      <View style={styles.chips}>
+        {bookRecipes.map((r) => (
+          <TouchableOpacity key={r.source.title} style={[styles.chip, recipe === r && styles.chipSelected]} onPress={() => handlePickBook(r)} disabled={loading} accessibilityRole="button" accessibilityState={{ selected: recipe === r }}>
+            <Text style={[styles.chipText, recipe === r && styles.chipTextSelected]}>{r.title}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
 
       {shown && per && (
         <View style={styles.card}>
           <Text style={styles.title}>{shown.title}</Text>
+          {shown.source && <Text style={styles.note}>From {shown.source.book} ({shown.source.author}, {shown.source.year})</Text>}
           <Text style={styles.macros}>
             Per serving: {Math.round(per.calories)} kcal · {Math.round(per.protein)} g protein · {Math.round(per.carbs)} g carbs · {Math.round(per.fat)} g fat
           </Text>
@@ -114,4 +132,9 @@ const styles = StyleSheet.create({
   note: { fontSize: 13, color: Colors.textSecondary },
   heading: { fontSize: 16, fontWeight: '700', marginTop: 8 },
   item: { fontSize: 15, lineHeight: 22 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderWidth: 2, borderColor: Colors.scarlet, borderRadius: 20, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center' },
+  chipSelected: { backgroundColor: Colors.scarlet },
+  chipText: { color: Colors.scarlet, fontSize: 15, fontWeight: '600' },
+  chipTextSelected: { color: '#fff' },
 });
