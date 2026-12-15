@@ -3,7 +3,7 @@ import { StepButton } from '@/components/StepButton';
 import { Colors } from '@/constants/theme';
 import { useEntries } from '@/context/EntriesContext';
 import bookRecipes from '@/data/book-recipes.json';
-import { perServing, scaleRecipe, suggestRecipe, type Recipe } from '@/utils/recipe';
+import { formatAmount, perServing, scaleRecipe, suggestRecipe, type Recipe } from '@/utils/recipe';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -53,17 +53,26 @@ export default function RecipeScreen() {
     AccessibilityInfo.announceForAccessibility("Added to today's log");
     router.back();
   }
+  
+  // One servings stepper: above Suggest until there's a recipe, then in the card next to the amounts it changes
+  const servingsStepper = (
+    <View style={styles.row}>
+      <StepButton symbol="−" label="Fewer servings" onPress={() => setServings((s) => Math.max(1, s - 1))} disabled={loading || servings <= 1} />
+      <Text style={styles.count}>{servings}</Text>
+      <StepButton symbol="+" label="More servings" onPress={() => setServings((s) => s + 1)} disabled={loading} />
+    </View>
+  );
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
       <LabeledInput label="What ingredients do you have?" placeholder="e.g. chicken, rice, broccoli" style={styles.input} value={ingredients} onChangeText={setIngredients} multiline />
 
-      <Text style={styles.label}>Makes</Text>
-      <View style={styles.row}>
-        <StepButton symbol="−" label="Makes fewer servings" onPress={() => setServings((s) => Math.max(1, s - 1))} disabled={loading || servings <= 1} />
-        <Text style={styles.count}>{servings}</Text>
-        <StepButton symbol="+" label="Makes more servings" onPress={() => setServings((s) => s + 1)} disabled={loading} />
-      </View>
+      {!shown && (
+        <>
+          <Text style={styles.label}>Cooking for how many people?</Text>
+          {servingsStepper}
+        </>
+      )}
 
       <TouchableOpacity style={[styles.button, !canSuggest && styles.dimmed]} onPress={handleSuggest} disabled={!canSuggest} accessibilityRole="button">
         <Text style={styles.buttonText}>{loading ? 'Thinking…' : 'Suggest a recipe'}</Text>
@@ -87,9 +96,11 @@ export default function RecipeScreen() {
           </Text>
           <Text style={styles.note}>Nutrition is an estimate.</Text>
 
-          <Text style={styles.heading}>Ingredients (makes {shown.servings})</Text>
+          <Text style={styles.heading}>Ingredients</Text>
+          <Text style={styles.label}>Servings this makes (changes the amounts)</Text>
+          {servingsStepper}
           {shown.ingredients.map((ing, i) => (
-            <Text key={i} style={styles.item}>• {Number(ing.amount.toFixed(2))} {ing.unit} {ing.name}</Text>
+            <Text key={i} style={styles.item}>• {[formatAmount(ing.amount, ing.unit), ing.unit, ing.name].filter(Boolean).join(' ')}</Text>
           ))}
 
           <Text style={styles.heading}>Steps</Text>
@@ -97,7 +108,7 @@ export default function RecipeScreen() {
             <Text key={i} style={styles.item}>{i + 1}. {step}</Text>
           ))}
 
-          <Text style={styles.label}>Servings eaten</Text>
+          <Text style={styles.label}>How many servings did you eat?</Text>
           <View style={styles.row}>
             <StepButton symbol="−" label="Fewer servings eaten" onPress={() => setEaten((e) => Math.max(0.5, e - 0.5))} disabled={eaten <= 0.5} />
             <Text style={styles.count}>{eaten}</Text>

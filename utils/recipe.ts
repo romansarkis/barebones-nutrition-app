@@ -14,7 +14,9 @@ Keep it to 8 steps or fewer, one short sentence each. Don't mention a number of 
 // One ingredient: how much to use, plus its nutrition for that amount
 export type RecipeIngredient = { name: string; amount: number; unit: string; grams: number; calories: number; protein: number; carbs: number; fat: number };
 // A whole recipe: ingredient amounts and nutrition are for ALL servings together
-export type Recipe = { title: string; servings: number; ingredients: RecipeIngredient[]; steps: string[] };
+export type Recipe = { title: string; servings: number; ingredients: RecipeIngredient[]; steps: string[]; source?: RecipeSource };
+// Where a book recipe came from, shown as a citation
+export type RecipeSource = { title: string; book: string; author: string; year: number };
 
 // Make the recipe for a different number of servings: every number grows or shrinks by the same factor
 export function scaleRecipe(recipe: Recipe, newServings: number): Recipe {
@@ -43,6 +45,20 @@ export function perServing(recipe: Recipe) {
     carbs: total.carbs / recipe.servings,
     fat: total.fat / recipe.servings,
   };
+}
+
+const FRACTIONS: [number, string][] = [[1 / 8, '⅛'], [1 / 4, '¼'], [1 / 3, '⅓'], [1 / 2, '½'], [2 / 3, '⅔'], [3 / 4, '¾']];
+
+// Show an amount the way a cookbook would: 0.13 → "⅛", 1.5 → "1½"; grams and ml as whole numbers
+export function formatAmount(amount: number, unit: string): string {
+  if (unit === 'g' || unit === 'ml') return String(Math.round(amount));
+  const whole = Math.floor(amount);
+  const rest = amount - whole;
+  if (whole > 0 && rest < 0.04) return String(whole);
+  if (rest > 0.96) return String(whole + 1);
+  const match = FRACTIONS.find(([value]) => Math.abs(rest - value) < 0.04);
+  if (!match) return String(Number(amount.toFixed(2)));
+  return whole === 0 ? match[1] : `${whole}${match[1]}`;
 }
 
 // Ask the model for one recipe, then make sure it's for the number of servings the user picked
