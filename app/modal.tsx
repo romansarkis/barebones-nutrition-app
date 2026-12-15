@@ -53,7 +53,7 @@ export default function RecipeScreen() {
     AccessibilityInfo.announceForAccessibility("Added to today's log");
     router.back();
   }
-  
+
   // One servings stepper: above Suggest until there's a recipe, then in the card next to the amounts it changes
   const servingsStepper = (
     <View style={styles.row}>
@@ -65,30 +65,34 @@ export default function RecipeScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
-      <LabeledInput label="What ingredients do you have?" placeholder="e.g. chicken, rice, broccoli" style={styles.input} value={ingredients} onChangeText={setIngredients} multiline />
-
       {!shown && (
         <>
+          <LabeledInput label="What ingredients do you have?" placeholder="e.g. chicken, rice, broccoli" style={styles.input} value={ingredients} onChangeText={setIngredients} multiline />
+          
           <Text style={styles.label}>Cooking for how many people?</Text>
           {servingsStepper}
+
+          <TouchableOpacity style={[styles.button, !canSuggest && styles.dimmed]} onPress={handleSuggest} disabled={!canSuggest} accessibilityRole="button">
+            <Text style={styles.buttonText}>{loading ? 'Thinking…' : 'Suggest a recipe'}</Text>
+          </TouchableOpacity>
+          {error && <Text style={styles.error}>{error}</Text>}
+
+          <Text style={styles.label}>Or pick one from a cookbook</Text>
+          <View style={styles.chips}>
+            {bookRecipes.map((r) => (
+              <TouchableOpacity key={r.source.title} style={styles.chip} onPress={() => handlePickBook(r)} disabled={loading} accessibilityRole="button">
+                <Text style={styles.chipText}>{r.title}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </>
       )}
 
-      <TouchableOpacity style={[styles.button, !canSuggest && styles.dimmed]} onPress={handleSuggest} disabled={!canSuggest} accessibilityRole="button">
-        <Text style={styles.buttonText}>{loading ? 'Thinking…' : 'Suggest a recipe'}</Text>
-      </TouchableOpacity>
-      {error && <Text style={styles.error}>{error}</Text>}
-      <Text style={styles.label}>Or pick one from a cookbook</Text>
-      <View style={styles.chips}>
-        {bookRecipes.map((r) => (
-          <TouchableOpacity key={r.source.title} style={[styles.chip, recipe === r && styles.chipSelected]} onPress={() => handlePickBook(r)} disabled={loading} accessibilityRole="button" accessibilityState={{ selected: recipe === r }}>
-            <Text style={[styles.chipText, recipe === r && styles.chipTextSelected]}>{r.title}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
       {shown && per && (
         <View style={styles.card}>
+          <TouchableOpacity style={styles.back} onPress={() => setRecipe(null)} accessibilityRole="button">
+            <Text style={styles.backText}>‹ Pick a different recipe</Text>
+          </TouchableOpacity>
           <Text style={styles.title}>{shown.title}</Text>
           {shown.source && <Text style={styles.note}>From {shown.source.book} ({shown.source.author}, {shown.source.year})</Text>}
           <Text style={styles.macros}>
@@ -145,7 +149,7 @@ const styles = StyleSheet.create({
   item: { fontSize: 15, lineHeight: 22 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 2, borderColor: Colors.scarlet, borderRadius: 20, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center' },
-  chipSelected: { backgroundColor: Colors.scarlet },
   chipText: { color: Colors.scarlet, fontSize: 15, fontWeight: '600' },
-  chipTextSelected: { color: '#fff' },
+  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  backText: { color: Colors.scarlet, fontSize: 16, fontWeight: '600' },
 });
