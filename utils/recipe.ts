@@ -8,7 +8,7 @@ Reply with JSON only, in this shape:
 {"title": string, "servings": number, "ingredients": [{"name": string, "amount": number, "unit": string, "grams": number, "calories": number, "protein": number, "carbs": number, "fat": number}], "steps": [string]}
 Amounts and nutrition are for the WHOLE recipe, not one serving. protein, carbs and fat are grams.
 amount is a number like 0.5 or 2. unit is a short word like "cup" or "tbsp", or "" for whole items like eggs.
-Use mostly the ingredients the user has. You may add common pantry items like oil, salt and spices, and count their calories.
+Pick a few of the user's ingredients that go well together in one dish a home cook would actually make; you don't have to use them all. You may add common pantry items like oil, salt and spices, and count their calories.
 Keep it to 8 steps or fewer, one short sentence each. Don't mention a number of servings, people or bowls in the steps.`;
 
 // One ingredient: how much to use, plus its nutrition for that amount
@@ -84,5 +84,40 @@ export async function suggestRecipe(ingredients: string, servings: number): Prom
     return scaleRecipe(recipe, servings);
   } catch {
     throw new Error("Couldn't read the recipe. Try again.");
+  }
+}
+
+const FRIDGE_PROMPT =
+`You list the cooking ingredients you can see in a photo of a fridge, pantry or counter, for a recipe app.
+Reply with JSON only, in this shape: {"ingredients": [string]}
+Use short everyday names like "eggs", "spinach" or "cheddar cheese". Leave out drinks and anything you can't identify.
+If you can't see any food, reply {"ingredients": []}.`;
+
+// Look at a photo of a fridge or pantry and list the ingredients the model can see
+export async function listIngredients(base64: string): Promise<string[]> {
+  const auth = 'Basic ' + btoa(`gail:${CHAT_PASSWORD}`);
+  const res = await fetch(`${CHAT_URL}/api/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: auth },
+    body: JSON.stringify({
+      model: 'gpt-4.1',
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: FRIDGE_PROMPT },
+        { role: 'user', content: [
+          { type: 'text', text: 'What ingredients can you see?' },
+          { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${base64}` } },
+        ] },
+      ],
+    }),
+  }).catch(() => { throw new Error("Can't reach the recipe service. Check your internet connection."); });
+  if (!res.ok) throw new Error(friendlyMessage(res.status, await res.text()));
+  const data = await res.json();
+  try {
+    const list = JSON.parse(data.choices[0].message.content).ingredients;
+    if (!Array.isArray(list)) throw new Error('No ingredients list in the reply');
+    return list;
+  } catch {
+    throw new Error("Couldn't read the photo. Try again.");
   }
 }

@@ -3,7 +3,9 @@ import { StepButton } from '@/components/StepButton';
 import { Colors } from '@/constants/theme';
 import { useEntries } from '@/context/EntriesContext';
 import bookRecipes from '@/data/book-recipes.json';
-import { formatAmount, perServing, scaleRecipe, suggestRecipe, type Recipe } from '@/utils/recipe';
+import { formatAmount, listIngredients, perServing, scaleRecipe, suggestRecipe, type Recipe } from '@/utils/recipe';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -16,11 +18,13 @@ export default function RecipeScreen() {
   const [error, setError] = useState<string | null>(null);
   const { addEntry } = useEntries();
   const [eaten, setEaten] = useState(1); // servings the user ate, separate from how many the recipe makes
+  const [reading, setReading] = useState(false); // true while the model looks at a fridge photo
 
   const shown = recipe ? scaleRecipe(recipe, servings) : null; // re-scaled from the original every render
   const per = shown ? perServing(shown) : null;
 
-  const canSuggest = !loading && ingredients.trim() !== '';
+  const busy = loading || reading;
+  const canSuggest = !busy && ingredients.trim() !== '';
 
   async function handleSuggest() {
     setLoading(true);
@@ -43,6 +47,34 @@ export default function RecipeScreen() {
     setServings(bookRecipe.servings);
     setEaten(1);
     setError(null);
+  }
+
+  // Take or choose a photo of your fridge, then fill the ingredients box with what the model sees
+  async function handlePhoto(useCamera: boolean) {
+    setError(null);
+    if (useCamera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
+      setError('Camera access is off. You can turn it on in Settings.');
+      return;
+    }
+    const picked = useCamera
+      ? await ImagePicker.launchCameraAsync({ mediaTypes: 'images' })
+      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: 'images' });
+    if (picked.canceled) return;
+    setReading(true);
+    try {
+      const image = await ImageManipulator.manipulate(picked.assets[0].uri).resize({ width: 1024 }).renderAsync();
+      const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
+      const found = await listIngredients(small.base64 ?? '');
+      if (found.length === 0) throw new Error("Couldn't spot any ingredients. Try another photo or type them in.");
+      setIngredients(found.join(', '));
+      AccessibilityInfo.announceForAccessibility('Ingredients added from your photo');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Something went wrong. Try again.';
+      setError(message);
+      AccessibilityInfo.announceForAccessibility(message);
+    } finally {
+      setReading(false);
+    }
   }
 
   function handleLog() {
@@ -69,6 +101,17 @@ export default function RecipeScreen() {
         <>
           <LabeledInput label="What ingredients do you have?" placeholder="e.g. chicken, rice, broccoli" style={styles.input} value={ingredients} onChangeText={setIngredients} multiline />
           
+          <Text style={styles.label}>Or fill it in from a photo of your fridge or pantry</Text>
+          <View style={styles.chips}>
+            <TouchableOpacity style={[styles.chip, busy && styles.dimmed]} onPress={() => handlePhoto(true)} disabled={busy} accessibilityRole="button">
+              <Text style={styles.chipText}>Take a photo</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.chip, busy && styles.dimmed]} onPress={() => handlePhoto(false)} disabled={busy} accessibilityRole="button">
+              <Text style={styles.chipText}>Choose a photo</Text>
+            </TouchableOpacity>
+          </View>
+          {reading && <Text style={styles.note}>Looking at your photo…</Text>}
+
           <Text style={styles.label}>Cooking for how many people?</Text>
           {servingsStepper}
 
@@ -80,7 +123,7 @@ export default function RecipeScreen() {
           <Text style={styles.label}>Or pick one from a cookbook</Text>
           <View style={styles.chips}>
             {bookRecipes.map((r) => (
-              <TouchableOpacity key={r.source.title} style={styles.chip} onPress={() => handlePickBook(r)} disabled={loading} accessibilityRole="button">
+              <TouchableOpacity key={r.source.title} style={styles.chip} onPress={() => handlePickBook(r)} disabled={busy} accessibilityRole="button">
                 <Text style={styles.chipText}>{r.title}</Text>
               </TouchableOpacity>
             ))}
