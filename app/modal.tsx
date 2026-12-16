@@ -20,18 +20,20 @@ export default function RecipeScreen() {
   const [eaten, setEaten] = useState(1); // servings the user ate, separate from how many the recipe makes
   const [reading, setReading] = useState(false); // true while the model looks at a fridge photo
   const [showSteps, setShowSteps] = useState(false); // steps start collapsed so the recipe card stays short
+  const [found, setFound] = useState<string[]>([]); // ingredients from fridge photos or typing, each one removable
 
   const shown = recipe ? scaleRecipe(recipe, servings) : null; // re-scaled from the original every render
   const per = shown ? perServing(shown) : null;
 
   const busy = loading || reading;
-  const canSuggest = !busy && ingredients.trim() !== '';
+  const allIngredients = [...found, ingredients.trim()].filter(Boolean).join(', '); // photo list + typed text
+  const canSuggest = !busy && allIngredients !== '';
 
   async function handleSuggest() {
     setLoading(true);
     setError(null);
     try {
-      setRecipe(await suggestRecipe(ingredients, servings));
+      setRecipe(await suggestRecipe(allIngredients, servings));
       setEaten(1);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong. Try again.';
@@ -50,7 +52,7 @@ export default function RecipeScreen() {
     setError(null);
   }
 
-  // Take or choose a photo of your fridge, then fill the ingredients box with what the model sees
+  // Take or choose a photo of your fridge, then add what the model sees to the removable list
   async function handlePhoto(useCamera: boolean) {
     setError(null);
     if (useCamera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
@@ -65,9 +67,9 @@ export default function RecipeScreen() {
     try {
       const image = await ImageManipulator.manipulate(picked.assets[0].uri).resize({ width: 1024 }).renderAsync();
       const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
-      const found = await listIngredients(small.base64 ?? '');
-      if (found.length === 0) throw new Error("Couldn't spot any ingredients. Try another photo or type them in.");
-      setIngredients(found.join(', '));
+      const items = await listIngredients(small.base64 ?? '');
+      if (items.length === 0) throw new Error("Couldn't spot any ingredients. Try another photo or type them in.");
+      setFound((old) => [...new Set([...old, ...items])]); // a second photo adds to the list, no repeats
       AccessibilityInfo.announceForAccessibility('Ingredients added from your photo');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong. Try again.';
@@ -76,6 +78,13 @@ export default function RecipeScreen() {
     } finally {
       setReading(false);
     }
+  }
+
+  // Return key: turn what was typed into chips (commas split it), then clear the box for the next one
+  function handleAddTyped() {
+    const typed = ingredients.split(',').map((item) => item.trim().toLowerCase()).filter(Boolean);
+    setFound((old) => [...new Set([...old, ...typed])]);
+    setIngredients('');
   }
 
   function handleLog() {
@@ -100,9 +109,9 @@ export default function RecipeScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.container} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
       {!shown && (
         <>
-          <LabeledInput label="What ingredients do you have?" placeholder="e.g. chicken, rice, broccoli" style={styles.input} value={ingredients} onChangeText={setIngredients} multiline />
-          
-          <Text style={styles.label}>Or fill it in from a photo of your fridge or pantry</Text>
+          <LabeledInput label="Add ingredients you have" placeholder="e.g. chicken, rice, broccoli" style={styles.input} value={ingredients} onChangeText={setIngredients} returnKeyType="done" submitBehavior="submit" onSubmitEditing={handleAddTyped} />
+
+          <Text style={styles.label}>Or add ingredients from a photo of your fridge or pantry</Text>
           <View style={styles.chips}>
             <TouchableOpacity style={[styles.chip, busy && styles.dimmed]} onPress={() => handlePhoto(true)} disabled={busy} accessibilityRole="button">
               <Text style={styles.chipText}>Take a photo</Text>
@@ -112,6 +121,19 @@ export default function RecipeScreen() {
             </TouchableOpacity>
           </View>
           {reading && <Text style={styles.note}>Looking at your photo…</Text>}
+
+          {found.length > 0 && (
+            <>
+              <Text style={styles.label}>Your ingredients (tap one to remove it)</Text>
+              <View style={styles.chips}>
+                {found.map((item) => (
+                  <TouchableOpacity key={item} style={styles.foundChip} onPress={() => setFound((old) => old.filter((x) => x !== item))} accessibilityRole="button" accessibilityLabel={`Remove ${item}`}>
+                    <Text style={styles.foundChipText}>{item} ✕</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </>
+          )}
 
           <Text style={styles.label}>Cooking for how many people?</Text>
           {servingsStepper}
@@ -179,7 +201,7 @@ export default function RecipeScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: 'white' },
   container: { padding: 16, gap: 12 },
-  input: { borderWidth: 1, borderColor: Colors.gray, borderRadius: 8, padding: 10, fontSize: 16, minHeight: 60, backgroundColor: 'white' },
+  input: { borderWidth: 1, borderColor: Colors.gray, borderRadius: 8, padding: 10, fontSize: 16, minHeight: 44, backgroundColor: 'white' },
   label: { fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
   row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   count: { fontSize: 20, fontWeight: '600', minWidth: 24, textAlign: 'center' },
@@ -199,4 +221,6 @@ const styles = StyleSheet.create({
   back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   backText: { color: Colors.scarlet, fontSize: 16, fontWeight: '600' },
   stepsToggle: { minHeight: 44, justifyContent: 'center' },
+  foundChip: { backgroundColor: Colors.scarletTint, borderRadius: 20, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center' },
+  foundChipText: { color: Colors.textPrimary, fontSize: 15 },
 });

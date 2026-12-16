@@ -11,6 +11,28 @@ amount is a number like 0.5 or 2. unit is a short word like "cup" or "tbsp", or 
 Pick a few of the user's ingredients that go well together in one dish a home cook would actually make; you don't have to use them all. You may add common pantry items like oil, salt and spices, and count their calories.
 Keep it to 8 steps or fewer, one short sentence each. Don't mention a number of servings, people or bowls in the steps.`;
 
+// Strict mode: the model can only reply in exactly this shape (every field required, no extras)
+const NUMBER = { type: 'number' };
+const RECIPE_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['title', 'servings', 'ingredients', 'steps'],
+  properties: {
+    title: { type: 'string' },
+    servings: NUMBER,
+    ingredients: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['name', 'amount', 'unit', 'grams', 'calories', 'protein', 'carbs', 'fat'],
+        properties: { name: { type: 'string' }, amount: NUMBER, unit: { type: 'string' }, grams: NUMBER, calories: NUMBER, protein: NUMBER, carbs: NUMBER, fat: NUMBER },
+      },
+    },
+    steps: { type: 'array', items: { type: 'string' } },
+  },
+};
+
 // One ingredient: how much to use, plus its nutrition for that amount
 export type RecipeIngredient = { name: string; amount: number; unit: string; grams: number; calories: number; protein: number; carbs: number; fat: number };
 // A whole recipe: ingredient amounts and nutrition are for ALL servings together
@@ -61,6 +83,12 @@ export function formatAmount(amount: number, unit: string): string {
   return whole === 0 ? match[1] : `${whole}${match[1]}`;
 }
 
+// The model's JSON can come back in any shape (types are erased), so check an ingredient before doing math with it
+function isGoodIngredient(ing: RecipeIngredient): boolean {
+  const numbers = [ing.amount, ing.grams, ing.calories, ing.protein, ing.carbs, ing.fat];
+  return typeof ing.name === 'string' && ing.name !== '' && numbers.every(Number.isFinite);
+}
+
 // Ask the model for one recipe, then make sure it's for the number of servings the user picked
 export async function suggestRecipe(ingredients: string, servings: number): Promise<Recipe> {
   const auth = 'Basic ' + btoa(`gail:${CHAT_PASSWORD}`);
@@ -69,7 +97,7 @@ export async function suggestRecipe(ingredients: string, servings: number): Prom
     headers: { 'Content-Type': 'application/json', Authorization: auth },
     body: JSON.stringify({
       model: 'gpt-4.1',
-      response_format: { type: 'json_object' },
+      response_format: { type: 'json_schema', json_schema: { name: 'recipe', strict: true, schema: RECIPE_SCHEMA } },
       messages: [
         { role: 'system', content: RECIPE_PROMPT },
         { role: 'user', content: `Ingredients I have: ${ingredients.trim()}. Make it for ${servings} servings.` },
@@ -81,6 +109,10 @@ export async function suggestRecipe(ingredients: string, servings: number): Prom
   try {
     const recipe: Recipe = JSON.parse(data.choices[0].message.content);
     if (!recipe.servings) throw new Error('No servings in the reply');
+    if (!Array.isArray(recipe.ingredients) || !recipe.ingredients.every(isGoodIngredient)) {
+      console.warn('Recipe reply had a broken ingredient:', data.choices[0].message.content); // shows in the Expo terminal
+      throw new Error('Broken ingredient in the reply');
+    }
     return scaleRecipe(recipe, servings);
   } catch {
     throw new Error("Couldn't read the recipe. Try again.");
