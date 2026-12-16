@@ -19,6 +19,7 @@ export default function RecipeScreen() {
   const { addEntry } = useEntries();
   const [eaten, setEaten] = useState(1); // servings the user ate, separate from how many the recipe makes
   const [reading, setReading] = useState(false); // true while the model looks at a fridge photo
+  const [showSteps, setShowSteps] = useState(false); // steps start collapsed so the recipe card stays short
 
   const shown = recipe ? scaleRecipe(recipe, servings) : null; // re-scaled from the original every render
   const per = shown ? perServing(shown) : null;
@@ -133,7 +134,7 @@ export default function RecipeScreen() {
 
       {shown && per && (
         <View style={styles.card}>
-          <TouchableOpacity style={styles.back} onPress={() => setRecipe(null)} accessibilityRole="button">
+          <TouchableOpacity style={styles.back} onPress={() => { setRecipe(null); setShowSteps(false); }} accessibilityRole="button">
             <Text style={styles.backText}>‹ Pick a different recipe</Text>
           </TouchableOpacity>
           <Text style={styles.title}>{shown.title}</Text>
@@ -150,8 +151,10 @@ export default function RecipeScreen() {
             <Text key={i} style={styles.item}>• {[formatAmount(ing.amount, ing.unit), ing.unit, ing.name].filter(Boolean).join(' ')}</Text>
           ))}
 
-          <Text style={styles.heading}>Steps</Text>
-          {shown.steps.map((step, i) => (
+          <TouchableOpacity style={styles.stepsToggle} onPress={() => setShowSteps((open) => !open)} accessibilityRole="button" accessibilityState={{ expanded: showSteps }}>
+            <Text style={styles.heading}>Steps ({shown.steps.length}) {showSteps ? '▾' : '▸'}</Text>
+          </TouchableOpacity>
+          {showSteps && shown.steps.map((step, i) => (
             <Text key={i} style={styles.item}>{i + 1}. {step}</Text>
           ))}
 
@@ -195,4 +198,5 @@ const styles = StyleSheet.create({
   chipText: { color: Colors.scarlet, fontSize: 15, fontWeight: '600' },
   back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   backText: { color: Colors.scarlet, fontSize: 16, fontWeight: '600' },
+  stepsToggle: { minHeight: 44, justifyContent: 'center' },
 });
