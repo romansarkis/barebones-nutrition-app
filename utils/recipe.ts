@@ -90,7 +90,8 @@ function isGoodIngredient(ing: RecipeIngredient): boolean {
 }
 
 // Ask the model for one recipe, then make sure it's for the number of servings the user picked
-export async function suggestRecipe(ingredients: string, servings: number): Promise<Recipe> {
+export async function suggestRecipe(ingredients: string, servings: number, meal = 'Any'): Promise<Recipe> {
+  const mealLine = meal === 'Any' ? '' : ` It's for ${meal.toLowerCase()}.`;
   const auth = 'Basic ' + btoa(`gail:${CHAT_PASSWORD}`);
   const res = await fetch(`${CHAT_URL}/api/chat/completions`, {
     method: 'POST',
@@ -100,7 +101,7 @@ export async function suggestRecipe(ingredients: string, servings: number): Prom
       response_format: { type: 'json_schema', json_schema: { name: 'recipe', strict: true, schema: RECIPE_SCHEMA } },
       messages: [
         { role: 'system', content: RECIPE_PROMPT },
-        { role: 'user', content: `Ingredients I have: ${ingredients.trim()}. Make it for ${servings} servings.` },
+        { role: 'user', content: `Ingredients I have: ${ingredients.trim()}. Make it for ${servings} servings.${mealLine}` },
       ],
     }),
   }).catch(() => { throw new Error("Can't reach the recipe service. Check your internet connection."); });

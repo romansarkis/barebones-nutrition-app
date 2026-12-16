@@ -10,6 +10,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
+const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Any'];
+
 export default function RecipeScreen() {
   const [ingredients, setIngredients] = useState('');
   const [servings, setServings] = useState(2);
@@ -21,6 +23,7 @@ export default function RecipeScreen() {
   const [reading, setReading] = useState(false); // true while the model looks at a fridge photo
   const [showSteps, setShowSteps] = useState(false); // steps start collapsed so the recipe card stays short
   const [found, setFound] = useState<string[]>([]); // ingredients from fridge photos or typing, each one removable
+  const [meal, setMeal] = useState('Any'); // which meal the suggestion is for
 
   const shown = recipe ? scaleRecipe(recipe, servings) : null; // re-scaled from the original every render
   const per = shown ? perServing(shown) : null;
@@ -138,6 +141,15 @@ export default function RecipeScreen() {
           <Text style={styles.label}>Cooking for how many people?</Text>
           {servingsStepper}
 
+          <Text style={styles.label}>Which meal is it for?</Text>
+          <View style={styles.chips}>
+            {MEALS.map((m) => (
+              <TouchableOpacity key={m} style={[styles.chip, meal === m && styles.chipSelected]} onPress={() => setMeal(m)} disabled={busy} accessibilityRole="button" accessibilityState={{ selected: meal === m }}>
+                <Text style={[styles.chipText, meal === m && styles.chipTextSelected]}>{m}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
           <TouchableOpacity style={[styles.button, !canSuggest && styles.dimmed]} onPress={handleSuggest} disabled={!canSuggest} accessibilityRole="button">
             <Text style={styles.buttonText}>{loading ? 'Thinking…' : 'Suggest a recipe'}</Text>
           </TouchableOpacity>
@@ -221,6 +233,8 @@ const styles = StyleSheet.create({
   back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   backText: { color: Colors.scarlet, fontSize: 16, fontWeight: '600' },
   stepsToggle: { minHeight: 44, justifyContent: 'center' },
+  chipSelected: { backgroundColor: Colors.scarlet },
+  chipTextSelected: { color: 'white' },
   foundChip: { backgroundColor: Colors.scarletTint, borderRadius: 20, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center' },
   foundChipText: { color: Colors.textPrimary, fontSize: 15 },
 });
