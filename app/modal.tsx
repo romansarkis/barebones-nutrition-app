@@ -176,9 +176,8 @@ export default function RecipeScreen() {
           </TouchableOpacity>
           <Text style={styles.title}>{shown.title}</Text>
           {shown.source && <Text style={styles.note}>From {shown.source.book} ({shown.source.author}, {shown.source.year})</Text>}
-          <Text style={styles.macros}>
-            Per serving: {Math.round(per.calories)} kcal · {Math.round(per.protein)} g protein · {Math.round(per.carbs)} g carbs · {Math.round(per.fat)} g fat
-          </Text>
+          <Text style={styles.macros}>Per serving: {Math.round(per.calories)} kcal</Text>
+          <Text style={styles.macroLine}>{Math.round(per.protein)} g protein · {Math.round(per.carbs)} g carbs · {Math.round(per.fat)} g fat</Text>
           <Text style={styles.note}>Nutrition is an estimate.</Text>
 
           <Text style={styles.heading}>Ingredients</Text>
@@ -237,7 +236,8 @@ const styles = StyleSheet.create({
   error: { color: Colors.scarlet, fontSize: 15 },
   card: { borderRadius: 12, padding: 16, gap: 6, backgroundColor: 'white' },
   title: { fontSize: 20, fontWeight: '700' },
-  macros: { fontSize: 15, fontWeight: '600' },
+  macros: { fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  macroLine: { fontSize: 15, fontVariant: ['tabular-nums'] },
   note: { fontSize: 13, color: Colors.textSecondary },
   heading: { fontSize: 16, fontWeight: '700', marginTop: 8 },
   item: { fontSize: 15, lineHeight: 22 },
