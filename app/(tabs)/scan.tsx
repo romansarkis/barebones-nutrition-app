@@ -7,7 +7,7 @@ import { estimatePlate, totalOf, type PlateEstimate } from '@/utils/plateEstimat
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { ImageManipulator, SaveFormat, type ImageResult } from 'expo-image-manipulator';
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Button, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Button, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, usePinchGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -39,6 +39,7 @@ export default function ScanScreen() {
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [banner] = useState(() => new Animated.Value(0));
+  const [sweep] = useState(() => new Animated.Value(0)); // 0 = scan line at the bottom, 1 = at the top
 
   const pinch = usePinchGesture({
       runOnJS: true,
@@ -49,10 +50,22 @@ export default function ScanScreen() {
       },
   });
 
+  // Scan line moves up the frozen frame once; skipped if the iPhone's Reduce Motion setting is on
+  async function sweepUp() {
+    sweep.setValue(0);
+    if (await AccessibilityInfo.isReduceMotionEnabled()) return;
+    Animated.timing(sweep, { toValue: 1, duration: 700, useNativeDriver: false }).start();
+  }
+
   async function handleScan(data: string) {
     setCode(data);
     setLoading(true);
-    const result = await lookupBarcode(data).catch(() => null);
+    cameraRef.current?.pausePreview(); // freeze the frame the barcode was found in
+    sweepUp();
+    const [result] = await Promise.all([
+      lookupBarcode(data).catch(() => null),
+      new Promise((done) => setTimeout(done, 700)), // keep "Looking it up…" up for at least 0.7 s so it doesn't flicker
+    ]);
     setFood(result);
     setLoading(false);
   }
@@ -95,6 +108,7 @@ export default function ScanScreen() {
 
   function switchMode(next: 'barcode' | 'plate') {
     setMode(next);
+    cameraRef.current?.resumePreview(); // unfreeze the camera if a barcode froze it
     setCode(null);
     setFood(null);
     setPhoto(null);
@@ -166,6 +180,18 @@ export default function ScanScreen() {
               onBarcodeScanned={mode === 'barcode' && !code ? ({ data }) => handleScan(data) : undefined}
             />
           </GestureDetector>
+          {(loading || estimating) && (
+            <View style={styles.dim} pointerEvents="none">
+              {estimating && <ActivityIndicator size="large" color="white" />}
+              {loading && (
+                <Animated.View style={[styles.sweep, {
+                  top: sweep.interpolate({ inputRange: [0, 1], outputRange: ['100%', '0%'] }),
+                  opacity: sweep.interpolate({ inputRange: [0, 0.1, 0.9, 1], outputRange: [0, 1, 1, 0] }),
+                }]} />
+              )}
+              <Text style={styles.dimText}>{loading ? 'Looking it up…' : 'Analyzing your plate…'}</Text>
+            </View>
+          )}
           <View style={styles.overlay} pointerEvents="none">
             {hint !== '' && <Text style={styles.hint}>{hint}</Text>}
             {mode === 'barcode' && (
@@ -233,11 +259,9 @@ export default function ScanScreen() {
             )}
           </ScrollView>
         )}
-        {mode === 'barcode' &&code && (
+        {mode === 'barcode' && code && !loading && (
           <View style={styles.result}>
-                      {loading ? (
-              <Text>Looking up {code}…</Text>
-            ) : food ? (
+            {food ? (
               <>
                 <Text style={styles.code}>{food.name}</Text>
                 <Text>
@@ -257,7 +281,7 @@ export default function ScanScreen() {
             ) : (
               <Text>Not found in Open Food Facts ({code})</Text>
             )}
-            <Button title="Scan again" onPress={() => { setCode(null); setFood(null); setAdded(false); setServings(1); }} />
+            <Button title="Scan again" onPress={() => { cameraRef.current?.resumePreview(); setCode(null); setFood(null); setAdded(false); setServings(1); }} />
           </View>
         )}
         <Animated.View
@@ -291,4 +315,7 @@ const styles = StyleSheet.create({
   aim: { width: 260, height: 150 },
   corner: { position: 'absolute', width: 32, height: 32, borderColor: 'white' },
   cornerLocked: { borderColor: Colors.scarlet },
+  dim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  sweep: { position: 'absolute', left: 0, right: 0, height: 3, backgroundColor: 'white', shadowColor: 'white', shadowOpacity: 0.9, shadowRadius: 8 },
+  dimText: { color: 'white', fontSize: 16, fontWeight: '600' },
 });
