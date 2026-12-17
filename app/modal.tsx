@@ -3,7 +3,7 @@ import { StepButton } from '@/components/StepButton';
 import { Colors } from '@/constants/theme';
 import { useEntries } from '@/context/EntriesContext';
 import bookRecipes from '@/data/book-recipes.json';
-import { formatAmount, listIngredients, perServing, scaleRecipe, suggestRecipe, type Recipe } from '@/utils/recipe';
+import { formatAmount, listIngredients, perServing, scaleIngredient, scaleRecipe, suggestRecipe, type Recipe } from '@/utils/recipe';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
@@ -23,9 +23,12 @@ export default function RecipeScreen() {
   const [reading, setReading] = useState(false); // true while the model looks at a fridge photo
   const [showSteps, setShowSteps] = useState(false); // steps start collapsed so the recipe card stays short
   const [found, setFound] = useState<string[]>([]); // ingredients from fridge photos or typing, each one removable
+  const [tweaks, setTweaks] = useState<Record<number, number>>({}); // ingredient number → times the recipe's amount you used (1 = as written)
+  const [editing, setEditing] = useState<number | null>(null); // which ingredient's − / + is open
   const [meal, setMeal] = useState('Any'); // which meal the suggestion is for
 
-  const shown = recipe ? scaleRecipe(recipe, servings) : null; // re-scaled from the original every render
+  const scaled = recipe ? scaleRecipe(recipe, servings) : null; // re-scaled from the original every render
+  const shown = scaled && { ...scaled, ingredients: scaled.ingredients.map((ing, i) => scaleIngredient(ing, tweaks[i] ?? 1)) }; // plus your amount changes
   const per = shown ? perServing(shown) : null;
 
   const busy = loading || reading;
@@ -168,7 +171,7 @@ export default function RecipeScreen() {
 
       {shown && per && (
         <View style={styles.card}>
-          <TouchableOpacity style={styles.back} onPress={() => { setRecipe(null); setShowSteps(false); }} accessibilityRole="button">
+          <TouchableOpacity style={styles.back} onPress={() => { setRecipe(null); setShowSteps(false); setTweaks({}); setEditing(null); }} accessibilityRole="button">
             <Text style={styles.backText}>‹ Pick a different recipe</Text>
           </TouchableOpacity>
           <Text style={styles.title}>{shown.title}</Text>
@@ -181,8 +184,19 @@ export default function RecipeScreen() {
           <Text style={styles.heading}>Ingredients</Text>
           <Text style={styles.label}>Servings this makes (changes the amounts)</Text>
           {servingsStepper}
+          <Text style={styles.note}>Tap an ingredient to change how much you used.</Text>
           {shown.ingredients.map((ing, i) => (
-            <Text key={i} style={styles.item}>• {[formatAmount(ing.amount, ing.unit), ing.unit, ing.name].filter(Boolean).join(' ')}</Text>
+            <View key={i}>
+              <TouchableOpacity style={styles.ingredientRow} onPress={() => setEditing(editing === i ? null : i)} accessibilityRole="button" accessibilityHint="Changes how much of this you used">
+                <Text style={[styles.item, tweaks[i] === 0 && styles.unused]}>• {[formatAmount(ing.amount, ing.unit), ing.unit, ing.name].filter(Boolean).join(' ')}</Text>
+              </TouchableOpacity>
+              {editing === i && (
+                <View style={styles.row}>
+                  <StepButton symbol="−" label={`Less ${ing.name}`} onPress={() => setTweaks((t) => ({ ...t, [i]: Math.max(0, (t[i] ?? 1) - 0.5) }))} disabled={(tweaks[i] ?? 1) <= 0} />
+                  <StepButton symbol="+" label={`More ${ing.name}`} onPress={() => setTweaks((t) => ({ ...t, [i]: (t[i] ?? 1) + 0.5 }))} disabled={false} />
+                </View>
+              )}
+            </View>
           ))}
 
           <TouchableOpacity style={styles.stepsToggle} onPress={() => setShowSteps((open) => !open)} accessibilityRole="button" accessibilityState={{ expanded: showSteps }}>
@@ -235,6 +249,8 @@ const styles = StyleSheet.create({
   stepsToggle: { minHeight: 44, justifyContent: 'center' },
   chipSelected: { backgroundColor: Colors.scarlet },
   chipTextSelected: { color: 'white' },
+  ingredientRow: { minHeight: 44, justifyContent: 'center' },
+  unused: { color: Colors.gray, textDecorationLine: 'line-through' },
   foundChip: { backgroundColor: Colors.scarletTint, borderRadius: 20, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center' },
   foundChipText: { color: Colors.textPrimary, fontSize: 15 },
 });

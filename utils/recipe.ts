@@ -46,15 +46,20 @@ export function scaleRecipe(recipe: Recipe, newServings: number): Recipe {
   return {
     ...recipe,
     servings: newServings,
-    ingredients: recipe.ingredients.map((ing) => ({
-      ...ing,
-      amount: ing.amount * factor,
-      grams: ing.grams * factor,
-      calories: ing.calories * factor,
-      protein: ing.protein * factor,
-      carbs: ing.carbs * factor,
-      fat: ing.fat * factor,
-    })),
+    ingredients: recipe.ingredients.map((ing) => scaleIngredient(ing, factor)),
+  };
+}
+
+// One ingredient times a factor: the amount and every nutrition number change together
+export function scaleIngredient(ing: RecipeIngredient, factor: number): RecipeIngredient {
+  return {
+    ...ing,
+    amount: ing.amount * factor,
+    grams: ing.grams * factor,
+    calories: ing.calories * factor,
+    protein: ing.protein * factor,
+    carbs: ing.carbs * factor,
+    fat: ing.fat * factor,
   };
 }
 
