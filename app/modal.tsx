@@ -3,7 +3,7 @@ import { StepButton } from '@/components/StepButton';
 import { Colors } from '@/constants/theme';
 import { useEntries } from '@/context/EntriesContext';
 import bookRecipes from '@/data/book-recipes.json';
-import { formatAmount, listIngredients, perServing, scaleIngredient, scaleRecipe, suggestRecipe, type Recipe } from '@/utils/recipe';
+import { ingredientLine, listIngredients, perServing, scaleIngredient, scaleRecipe, stepAmount, suggestRecipe, type Recipe } from '@/utils/recipe';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
@@ -39,7 +39,7 @@ export default function RecipeScreen() {
     setLoading(true);
     setError(null);
     try {
-      setRecipe(await suggestRecipe(allIngredients, servings));
+      setRecipe(await suggestRecipe(allIngredients, servings, meal));
       setEaten(1);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong. Try again.';
@@ -91,6 +91,14 @@ export default function RecipeScreen() {
     const typed = ingredients.split(',').map((item) => item.trim().toLowerCase()).filter(Boolean);
     setFound((old) => [...new Set([...old, ...typed])]);
     setIngredients('');
+  }
+
+  // One tap of − / + on ingredient i: step the amount you see, then save it as times the recipe's amount
+  function changeAmount(i: number, direction: 1 | -1) {
+    if (!scaled) return;
+    const { amount, unit } = scaled.ingredients[i]; // the recipe's amount at this many servings
+    if (amount === 0) return; // can't divide by 0
+    setTweaks((t) => ({ ...t, [i]: stepAmount(amount * (t[i] ?? 1), unit, direction) / amount }));
   }
 
   function handleLog() {
@@ -187,12 +195,12 @@ export default function RecipeScreen() {
           {shown.ingredients.map((ing, i) => (
             <View key={i}>
               <TouchableOpacity style={styles.ingredientRow} onPress={() => setEditing(editing === i ? null : i)} accessibilityRole="button" accessibilityHint="Changes how much of this you used">
-                <Text style={[styles.item, tweaks[i] === 0 && styles.unused]}>• {[formatAmount(ing.amount, ing.unit), ing.unit, ing.name].filter(Boolean).join(' ')}</Text>
+                <Text style={[styles.item, tweaks[i] === 0 && styles.unused]}>• {ingredientLine(ing)}</Text>              
               </TouchableOpacity>
               {editing === i && (
                 <View style={styles.row}>
-                  <StepButton symbol="−" label={`Less ${ing.name}`} onPress={() => setTweaks((t) => ({ ...t, [i]: Math.max(0, (t[i] ?? 1) - 0.5) }))} disabled={(tweaks[i] ?? 1) <= 0} />
-                  <StepButton symbol="+" label={`More ${ing.name}`} onPress={() => setTweaks((t) => ({ ...t, [i]: (t[i] ?? 1) + 0.5 }))} disabled={false} />
+                  <StepButton symbol="−" label={`Less ${ing.name}`} onPress={() => changeAmount(i, -1)} disabled={(tweaks[i] ?? 1) <= 0} />
+                  <StepButton symbol="+" label={`More ${ing.name}`} onPress={() => changeAmount(i, 1)} disabled={false} />
                 </View>
               )}
             </View>

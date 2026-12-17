@@ -125,7 +125,7 @@ export default function HomeScreen() {
         />
       </View>
 
-      <Text style={styles.subtitle}>Today's Entries</Text>
+      <Text style={styles.subtitle}>{"Today's Entries"}</Text>
 
       {/* Entry list 
       *   Pull data from entries useState and display it in a FlatList

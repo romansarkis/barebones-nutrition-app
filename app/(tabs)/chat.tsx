@@ -7,7 +7,7 @@ const CHAT_PASSWORD = process.env.EXPO_PUBLIC_CHAT_PASSWORD;
 
 export default function ChatScreen() {
   if (!CHAT_URL || !CHAT_PASSWORD) {
-    return <Text>Chat isn't set up: check .env.local and restart Expo.</Text>;
+    return <Text>{"Chat isn't set up: check .env.local and restart Expo."}</Text>;
   }
 
   return (

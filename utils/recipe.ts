@@ -5,9 +5,9 @@ const CHAT_PASSWORD = process.env.EXPO_PUBLIC_CHAT_PASSWORD;
 const RECIPE_PROMPT =
 `You suggest one simple recipe for a food-logging app.
 Reply with JSON only, in this shape:
-{"title": string, "servings": number, "ingredients": [{"name": string, "amount": number, "unit": string, "grams": number, "calories": number, "protein": number, "carbs": number, "fat": number}], "steps": [string]}
-Amounts and nutrition are for the WHOLE recipe, not one serving. protein, carbs and fat are grams.
-amount is a number like 0.5 or 2. unit is a short word like "cup" or "tbsp", or "" for whole items like eggs.
+{"title": string, "servings": number, "ingredients": [{"name": string, "plural": string, "amount": number, "unit": string, "grams": number, "calories": number, "protein": number, "carbs": number, "fat": number}], "steps": [string]}
+amount is a number like 0.5 or 2. unit is a short singular word like "cup" or "tbsp", or "" for whole items like eggs.
+For whole items, name is ONE of the item ("egg", "bagel") and plural is the plural ("eggs", "bagels"). For anything with a unit, plural is the same as name.
 Pick a few of the user's ingredients that go well together in one dish a home cook would actually make; you don't have to use them all. You may add common pantry items like oil, salt and spices, and count their calories.
 Keep it to 8 steps or fewer, one short sentence each. Don't mention a number of servings, people or bowls in the steps.`;
 
@@ -25,8 +25,8 @@ const RECIPE_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['name', 'amount', 'unit', 'grams', 'calories', 'protein', 'carbs', 'fat'],
-        properties: { name: { type: 'string' }, amount: NUMBER, unit: { type: 'string' }, grams: NUMBER, calories: NUMBER, protein: NUMBER, carbs: NUMBER, fat: NUMBER },
+        required: ['name', 'plural', 'amount', 'unit', 'grams', 'calories', 'protein', 'carbs', 'fat'],
+        properties: { name: { type: 'string' }, plural: { type: 'string' }, amount: NUMBER, unit: { type: 'string' }, grams: NUMBER, calories: NUMBER, protein: NUMBER, carbs: NUMBER, fat: NUMBER },
       },
     },
     steps: { type: 'array', items: { type: 'string' } },
@@ -34,7 +34,7 @@ const RECIPE_SCHEMA = {
 };
 
 // One ingredient: how much to use, plus its nutrition for that amount
-export type RecipeIngredient = { name: string; amount: number; unit: string; grams: number; calories: number; protein: number; carbs: number; fat: number };
+export type RecipeIngredient = { name: string; plural?: string; amount: number; unit: string; grams: number; calories: number; protein: number; carbs: number; fat: number };
 // A whole recipe: ingredient amounts and nutrition are for ALL servings together
 export type Recipe = { title: string; servings: number; ingredients: RecipeIngredient[]; steps: string[]; source?: RecipeSource };
 // Where a book recipe came from, shown as a citation
@@ -86,6 +86,41 @@ export function formatAmount(amount: number, unit: string): string {
   const match = FRACTIONS.find(([value]) => Math.abs(rest - value) < 0.04);
   if (!match) return String(Number(amount.toFixed(2)));
   return whole === 0 ? match[1] : `${whole}${match[1]}`;
+}
+
+// Units that look the same for 1 or many
+const SAME_UNITS = ['', 'g', 'kg', 'ml', 'l', 'oz', 'lb', 'tbsp', 'tsp'];
+
+// "cup" → "cups", "pinch" → "pinches"; abbreviations and already-plural units stay as they are
+function pluralUnit(unit: string): string {
+  if (SAME_UNITS.includes(unit) || unit.endsWith('s')) return unit;
+  if (unit.endsWith('ch') || unit.endsWith('sh')) return unit + 'es';
+  return unit + 's';
+}
+
+// One ingredient as a line: "1 egg", "2 eggs", "½ bagel", "1½ cups milk"
+export function ingredientLine(ing: RecipeIngredient): string {
+  const amount = formatAmount(ing.amount, ing.unit);
+  const many = amount !== '1' && !FRACTIONS.some(([, text]) => text === amount); // what the user sees decides it
+  const unit = many ? pluralUnit(ing.unit) : ing.unit;
+  const name = many && ing.unit === '' ? ing.plural || ing.name : ing.name; // book recipes have no plural yet
+  return [amount, unit, name].filter(Boolean).join(' ');
+}
+
+// How much one tap of − / + changes an ingredient, in its own unit
+function stepFor(amount: number, unit: string): number {
+  if (unit === 'g' || unit === 'ml') return 25;
+  if (unit === 'tbsp') return 0.5;
+  if (['cup', 'tsp', 'lb', 'kg', 'l'].includes(unit)) return 0.25;
+  return amount > 0 && amount < 1 ? 0.5 : 1; // whole items (eggs, tortillas), slices, cloves, oz
+}
+
+// One tap: go to the next step mark up or down, like marks on a measuring cup (1⅓ cups + → 1½, − → 1¼); never below 0
+export function stepAmount(amount: number, unit: string, direction: 1 | -1): number {
+  const step = stepFor(amount, unit);
+  const marks = amount / step; // how many steps fit in the amount now; can be in between, like 5.33
+  const next = direction === 1 ? Math.floor(marks + 0.01) + 1 : Math.ceil(marks - 0.01) - 1; // 0.01: 4.9999 counts as on mark 5
+  return Math.max(0, next * step);
 }
 
 // The model's JSON can come back in any shape (types are erased), so check an ingredient before doing math with it
