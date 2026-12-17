@@ -11,6 +11,14 @@ import { AccessibilityInfo, Animated, Button, Image, KeyboardAvoidingView, Press
 import { GestureDetector, usePinchGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+// The four corners of the barcode aim box: each one is a short L made from two borders
+const CORNERS = [
+  { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 12 },
+  { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 12 },
+  { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 12 },
+  { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 12 },
+];
+
 export default function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [code, setCode] = useState<string | null>(null);
@@ -130,6 +138,10 @@ export default function ScanScreen() {
   }
 
   const total = totalOf(estimate?.foods ?? []);
+  // What the label at the top of the camera says
+  const hint =
+    mode === 'plate' ? (photo ? '' : 'Fit your whole plate in the frame')
+    : code ? 'Barcode found' : 'Point the camera at a food barcode';
   if (!permission) return null;
 
   if (!permission.granted) {
@@ -144,15 +156,27 @@ export default function ScanScreen() {
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <GestureDetector gesture={pinch}>
-          <CameraView
-            ref={cameraRef}
-            style={{ flex: 1 }}
-            zoom={zoom}
-            barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
-            onBarcodeScanned={mode === 'barcode' && !code ? ({ data }) => handleScan(data) : undefined}
-          />
-        </GestureDetector>
+        <View style={{ flex: 1 }}>
+          <GestureDetector gesture={pinch}>
+            <CameraView
+              ref={cameraRef}
+              style={{ flex: 1 }}
+              zoom={zoom}
+              barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
+              onBarcodeScanned={mode === 'barcode' && !code ? ({ data }) => handleScan(data) : undefined}
+            />
+          </GestureDetector>
+          <View style={styles.overlay} pointerEvents="none">
+            {hint !== '' && <Text style={styles.hint}>{hint}</Text>}
+            {mode === 'barcode' && (
+              <View style={styles.aim}>
+                {CORNERS.map((corner, i) => (
+                  <View key={i} style={[styles.corner, corner, code !== null && styles.cornerLocked]} />
+                ))}
+              </View>
+            )}
+          </View>
+        </View>
         <View style={styles.modeRow}>
           <Button title="Barcode" onPress={() => switchMode('barcode')} disabled={mode === 'barcode'} />
           <Button title="Plate" onPress={() => switchMode('plate')} disabled={mode === 'plate'} />
@@ -262,4 +286,9 @@ const styles = StyleSheet.create({
   resultScroll: { flexGrow: 0, maxHeight: '65%', backgroundColor: 'white' },
   error: { color: Colors.scarlet, textAlign: 'center' },
   field: { alignSelf: 'stretch' },
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  hint: { position: 'absolute', top: 16, overflow: 'hidden', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.6)', color: 'white', fontSize: 15, fontWeight: '600' },
+  aim: { width: 260, height: 150 },
+  corner: { position: 'absolute', width: 32, height: 32, borderColor: 'white' },
+  cornerLocked: { borderColor: Colors.scarlet },
 });
